@@ -71,7 +71,7 @@ serve(async (req) => {
 
     console.log('Generated style:', musicStyle);
 
-    // Validate optional parameters (expecting 0-100 range from Claude)
+    // Validate optional parameters (expecting 0-100 range from AI analysis)
     if (styleWeight !== undefined && (styleWeight < 0 || styleWeight > 100)) {
       throw new Error('styleWeight must be between 0 and 100');
     }

@@ -54,9 +54,9 @@ serve(async (req) => {
       );
     }
 
-    const anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY');
-    if (!anthropicApiKey) {
-      throw new Error('ANTHROPIC_API_KEY not configured');
+    const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
+    if (!openAIApiKey) {
+      throw new Error('OPENAI_API_KEY not configured');
     }
 
     // Build context from chat history
@@ -68,31 +68,57 @@ serve(async (req) => {
 
     console.log('Extracting metadata from chat...');
 
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': anthropicApiKey,
-        'anthropic-version': '2023-06-01'
-      },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-5-20250929',
-        max_tokens: 500,
-        system: SYSTEM_PROMPT,
-        messages: [{ role: 'user', content: userPrompt }]
-      })
-    });
+    const primaryModel = Deno.env.get('OPENAI_METADATA_MODEL') || 'gpt-4.1-mini';
+    const fallbackModel = primaryModel === 'gpt-4o-mini' ? 'gpt-4o' : 'gpt-4o-mini';
+
+    const callOpenAI = async (model: string) => {
+      const isReasoningModel = /^(gpt-5|o1|o3|o4)/.test(model);
+      const body: Record<string, unknown> = {
+        model,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: userPrompt }
+        ]
+      };
+
+      if (isReasoningModel) {
+        body.max_completion_tokens = 800;
+      } else {
+        body.max_tokens = 500;
+        body.temperature = 0.1;
+      }
+
+      return fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${openAIApiKey}`
+        },
+        body: JSON.stringify(body)
+      });
+    };
+
+    let response = await callOpenAI(primaryModel);
+    let usedModel = primaryModel;
+
+    if (!response.ok) {
+      const primaryError = await response.text();
+      console.error(`OpenAI API error (${primaryModel}):`, response.status, primaryError);
+      response = await callOpenAI(fallbackModel);
+      usedModel = fallbackModel;
+    }
 
     if (!response.ok) {
       const errorData = await response.text();
-      console.error('Claude API error:', errorData);
-      throw new Error(`Claude API error: ${response.status}`);
+      console.error(`OpenAI API error (${usedModel}):`, errorData);
+      throw new Error(`OpenAI API error: ${response.status}`);
     }
 
     const data = await response.json();
-    const reply = data.content[0]?.text || '{}';
+    const reply = data.choices?.[0]?.message?.content || '{}';
 
-    console.log('Raw response:', reply);
+    console.log(`Raw OpenAI (${usedModel}) response:`, reply);
 
     // Parse JSON from response
     let metadata;
