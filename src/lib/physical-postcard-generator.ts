@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+import logoListosikUrl from '@/assets/logo-listosik.png';
 
 /**
  * Physical Sound Postcard Generator (88x166mm folded format & A4 Die-Cut Print Sheets)
@@ -456,7 +457,8 @@ export async function composePhysicalInsideRightPanel(opts: {
 }
 
 /**
- * 4. Render Back Cover Panel (88 x 166 mm): Matching background + Lystosyk branding & barcode at bottom
+ * 4. Render Back Cover Panel (88 x 166 mm):
+ *    Boutique minimalist back cover with delicate inner frame, centered Lystosyk logo & clean footer (no barcode)
  */
 export async function composePhysicalBackPanel(opts: {
   color: string;
@@ -474,59 +476,90 @@ export async function composePhysicalBackPanel(opts: {
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
 
+  // Solid matching background
   ctx.fillStyle = bgColor;
   ctx.fillRect(0, 0, W, H);
 
-  // Barcode box near the bottom (like on the video)
-  const barcodeW = Math.round(W * 0.28);
-  const barcodeH = Math.round(H * 0.055);
-  const barcodeX = Math.round((W - barcodeW) / 2);
-  const barcodeY = Math.round(H * 0.80);
+  // Subtle warm radial glow in the center
+  const centerX = W * 0.5;
+  const logoCenterY = H * 0.45;
+  const glow = ctx.createRadialGradient(centerX, logoCenterY, W * 0.04, centerX, logoCenterY, W * 0.55);
+  if (isLight) {
+    glow.addColorStop(0, 'rgba(255, 255, 255, 0.48)');
+    glow.addColorStop(0.65, 'rgba(255, 255, 255, 0.14)');
+    glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  } else {
+    glow.addColorStop(0, 'rgba(255, 240, 225, 0.24)');
+    glow.addColorStop(0.65, 'rgba(255, 240, 225, 0.08)');
+    glow.addColorStop(1, 'rgba(255, 240, 225, 0)');
+  }
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = '#FFFFFF';
+  const inkColor = isLight ? 'rgba(82, 42, 54, 0.80)' : 'rgba(255, 240, 232, 0.88)';
+  const inkSubtle = isLight ? 'rgba(82, 42, 54, 0.62)' : 'rgba(255, 240, 232, 0.72)';
+  const frameColor = isLight ? 'rgba(82, 42, 54, 0.28)' : 'rgba(255, 240, 232, 0.30)';
+
+  // Delicate inner boutique frame (~5.3mm inset)
+  const inset = Math.round(W * 0.06);
+  const frameRadius = Math.round(W * 0.036);
+  ctx.save();
+  ctx.strokeStyle = frameColor;
+  ctx.lineWidth = Math.max(2, Math.round(W * 0.0025));
   ctx.beginPath();
-  ctx.roundRect(barcodeX, barcodeY, barcodeW, barcodeH, Math.round(W * 0.008));
-  ctx.fill();
+  ctx.roundRect(inset, inset, W - inset * 2, H - inset * 2, frameRadius);
+  ctx.stroke();
 
-  // Draw crisp decorative barcode bars inside white box
-  const padX = Math.round(barcodeW * 0.08);
-  const padY = Math.round(barcodeH * 0.14);
-  const innerW = barcodeW - padX * 2;
-  const innerH = barcodeH - padY * 2 - Math.round(barcodeH * 0.18);
-  const pattern = [2, 1, 3, 1, 1, 2, 4, 1, 2, 1, 3, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 2];
-  const totalUnits = pattern.reduce((a, b) => a + b, 0);
-  const unitW = innerW / totalUnits;
-
-  ctx.fillStyle = '#111111';
-  let curX = barcodeX + padX;
-  for (let i = 0; i < pattern.length; i++) {
-    const bw = pattern[i] * unitW;
-    if (i % 2 === 0) {
-      ctx.fillRect(curX, barcodeY + padY, Math.max(1, bw), innerH);
-    }
-    curX += bw;
+  // Official Lystosyk logo centered on back cover
+  let logoBottomY = logoCenterY;
+  try {
+    const logoImg = await loadImage(logoListosikUrl);
+    const targetLogoW = Math.round(W * 0.62); // ~54mm wide on 88mm cover
+    const targetLogoH = Math.round(targetLogoW * (logoImg.height / logoImg.width));
+    const logoX = Math.round(centerX - targetLogoW / 2);
+    const logoY = Math.round(logoCenterY - targetLogoH / 2);
+    ctx.drawImage(logoImg, logoX, logoY, targetLogoW, targetLogoH);
+    logoBottomY = logoY + targetLogoH;
+  } catch (e) {
+    console.warn('Lystosyk logo failed to load for back cover:', e);
+    ctx.fillStyle = inkColor;
+    ctx.font = `700 ${Math.round(W * 0.08)}px Inter, system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Листосик', centerX, logoCenterY);
+    logoBottomY = logoCenterY + Math.round(W * 0.06);
   }
 
-  // Numbers under barcode bars
-  ctx.font = `600 ${Math.round(barcodeH * 0.18)}px monospace`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'bottom';
-  ctx.fillText('4 820260 001249', barcodeX + barcodeW / 2, barcodeY + barcodeH - Math.round(barcodeH * 0.04));
+  // Subtle horizontal divider below logo
+  const dividerW = Math.round(W * 0.22);
+  const dividerY = logoBottomY + Math.round(H * 0.028);
+  ctx.strokeStyle = frameColor;
+  ctx.lineWidth = Math.max(2, Math.round(W * 0.0022));
+  ctx.beginPath();
+  ctx.moveTo(centerX - dividerW / 2, dividerY);
+  ctx.lineTo(centerX + dividerW / 2, dividerY);
+  ctx.stroke();
 
-  // Brand footer text below barcode (matching the pink/subtle brand styling on the video)
-  const brandColor = isLight ? 'rgba(130, 50, 95, 0.75)' : 'rgba(255, 220, 240, 0.85)';
-  ctx.fillStyle = brandColor;
-  const fontSize1 = Math.round(W * 0.024);
-  const fontSize2 = Math.round(W * 0.020);
-
-  ctx.font = `bold ${fontSize1}px Inter, system-ui, sans-serif`;
+  // Clean subtitle below divider
+  ctx.fillStyle = inkSubtle;
+  ctx.font = `600 ${Math.round(W * 0.025)}px Inter, system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  ctx.fillText(opts.brandText || 'LYSTOSYK.COM', W / 2, barcodeY + barcodeH + Math.round(H * 0.018));
+  ctx.fillText('МУЗИЧНА ЛИСТІВКА З ВЛАСНОЮ ПІСНЕЮ', centerX, dividerY + Math.round(H * 0.020));
 
-  ctx.font = `500 ${fontSize2}px Inter, system-ui, sans-serif`;
-  ctx.fillText('МУЗИЧНА ЛИСТІВКА З ВЛАСНОЮ ПІСНЕЮ', W / 2, barcodeY + barcodeH + Math.round(H * 0.036));
+  // Minimalist boutique footer near bottom inside frame
+  const footerBaseY = H - inset - Math.round(H * 0.068);
+  ctx.fillStyle = inkColor;
+  ctx.font = `700 ${Math.round(W * 0.030)}px Inter, system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText(opts.brandText || 'LYSTOSYK.COM', centerX, footerBaseY);
 
+  ctx.fillStyle = inkSubtle;
+  ctx.font = `500 ${Math.round(W * 0.021)}px Inter, system-ui, sans-serif`;
+  ctx.fillText("СТВОРЕНО З ЛЮБОВ'Ю", centerX, footerBaseY + Math.round(H * 0.023));
+
+  ctx.restore();
   return canvas;
 }
 
