@@ -3,7 +3,7 @@ import { CheckCircle } from 'lucide-react';
 
 const steps = [
   { id: 1, title: 'Створення слів', description: 'Створюємо слова\nдля пісні' },
-  { id: 2, title: 'Генерація музики', description: 'Генеруємо 2 варіанти на основі тексту' },
+  { id: 2, title: 'Вибір мелодії', description: 'Обираємо найкраще\nзвучання пісні' },
   { id: 3, title: 'Сторінка з піснею', description: 'Створюємо персональну сторінку з піснею' },
   { id: 4, title: 'Дизайн листівки', description: 'Робимо дизайн\nлистівки з QR-кодом' },
 ];

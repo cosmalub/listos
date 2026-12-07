@@ -75,7 +75,7 @@ export function PhysicalPostcardDesign({
       {/* Sub-step progress indicator */}
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle className="text-center">Дизайн фізичної звукової листівки (88 × 166 мм)</CardTitle>
+          <CardTitle className="text-center">Дизайн звукової листівки</CardTitle>
           <div className="flex items-center justify-center space-x-4 text-sm mt-2">
             <div className={`flex items-center space-x-2 ${currentSubStep === 'front' ? 'text-primary font-medium' : isReadyForInside ? 'text-green-600' : 'text-muted-foreground'}`}>
               <div className={`w-3 h-3 rounded-full ${currentSubStep === 'front' ? 'bg-primary' : isReadyForInside ? 'bg-green-600' : 'bg-muted'}`} />
