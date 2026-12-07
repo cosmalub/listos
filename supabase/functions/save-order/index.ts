@@ -32,15 +32,15 @@ Deno.serve(async (req) => {
       qrCodeUrl,
     } = await req.json();
 
-    // Helper function to upload base64 image to postcards bucket
-    async function uploadBase64Image(base64Data: string, path: string) {
+    // Helper function to upload base64 file (PNG or PDF) to postcards bucket
+    async function uploadBase64Image(base64Data: string, path: string, contentType = 'image/png') {
       const base64Content = base64Data.includes(',') ? base64Data.split(',')[1] : base64Data;
-      const imageBuffer = Uint8Array.from(atob(base64Content), (c) => c.charCodeAt(0));
+      const fileBuffer = Uint8Array.from(atob(base64Content), (c) => c.charCodeAt(0));
 
       const { error } = await supabase.storage
         .from('postcards')
-        .upload(path, imageBuffer, {
-          contentType: 'image/png',
+        .upload(path, fileBuffer, {
+          contentType,
           upsert: true,
         });
 
@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
       return publicUrl;
     }
 
-    // PHASE 3 (optional, physical sound postcards): upload individual A4 print sheet
+    // PHASE 3 (optional, physical sound postcards): upload print-ready A4 PDF or PNG sheets
     if (phase === 'upload-print-sheet') {
       if (!inputOrderId || !sheetName || !imageBase64) {
         return new Response(
@@ -66,9 +66,12 @@ Deno.serve(async (req) => {
       }
 
       const safeName = String(sheetName).replace(/[^a-zA-Z0-9_-]/g, '');
-      const storagePath = `${inputOrderId}/${safeName}.png`;
-      const publicUrl = await uploadBase64Image(imageBase64, storagePath);
-      console.log(`Uploaded print sheet ${storagePath}:`, publicUrl);
+      const isPdf = String(imageBase64).startsWith('data:application/pdf') || safeName.endsWith('-pdf') || safeName === 'a4-print-ready';
+      const ext = isPdf ? 'pdf' : 'png';
+      const contentType = isPdf ? 'application/pdf' : 'image/png';
+      const storagePath = `${inputOrderId}/${safeName}.${ext}`;
+      const publicUrl = await uploadBase64Image(imageBase64, storagePath, contentType);
+      console.log(`Uploaded print asset ${storagePath}:`, publicUrl);
 
       // Save direct download link into orders.internal_comment for easy access in Supabase Dashboard
       const { data: orderRow } = await supabase
@@ -77,11 +80,13 @@ Deno.serve(async (req) => {
         .eq('id', inputOrderId)
         .maybeSingle();
 
-      const label = safeName === 'a4-side1-outer'
-        ? 'A4 Side 1 (Outer)'
-        : safeName === 'a4-side2-inner'
-          ? 'A4 Side 2 (Inner)'
-          : safeName;
+      const label = safeName === 'a4-print-ready'
+        ? 'A4 Print PDF (2 pages, 297x210mm)'
+        : safeName === 'a4-side1-outer'
+          ? 'A4 Side 1 (Outer PNG)'
+          : safeName === 'a4-side2-inner'
+            ? 'A4 Side 2 (Inner PNG)'
+            : safeName;
 
       const existingLines = (orderRow?.internal_comment || '')
         .split('\n')
