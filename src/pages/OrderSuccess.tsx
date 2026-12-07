@@ -26,16 +26,42 @@ export default function OrderSuccess() {
     typeParam === 'physical' ||
     orderData?.qr_code_url === 'physical_sound_postcard' ||
     orderData?.page_occasion === 'sound_postcard';
-  const showPrintPanel = isPhysicalOrder && (import.meta.env.DEV || printParam === '1' || typeParam === 'physical');
+  // Only show the production A4 download panel in DEV or when explicitly opened with ?print=1 by staff
+  const showPrintPanel = isPhysicalOrder && (import.meta.env.DEV || printParam === '1');
 
   const handleDownloadA4PrintSheets = async () => {
     if (!orderData || !orderId) return;
     setDownloadingA4(true);
     try {
-      let outerBase64 = sessionStorage.getItem(`physical-a4-outer-${orderId}`);
-      let innerBase64 = sessionStorage.getItem(`physical-a4-inner-${orderId}`);
+      const downloadUrl = async (url: string, filename: string) => {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objectUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      };
 
-      if (!outerBase64 || !innerBase64) {
+      // Try downloading the already-saved A4 sheets directly from Supabase Storage
+      const { data: outerPub } = supabase.storage.from('postcards').getPublicUrl(`${orderId}/a4-side1-outer.png`);
+      const { data: innerPub } = supabase.storage.from('postcards').getPublicUrl(`${orderId}/a4-side2-inner.png`);
+
+      let downloadedFromStorage = false;
+      try {
+        await downloadUrl(outerPub.publicUrl, `Lystosyk_${orderId.slice(0, 8)}_A4_Side1_Outer.png`);
+        await new Promise((r) => setTimeout(r, 350));
+        await downloadUrl(innerPub.publicUrl, `Lystosyk_${orderId.slice(0, 8)}_A4_Side2_Inner.png`);
+        downloadedFromStorage = true;
+      } catch {
+        // Fallback for older orders created before Storage upload was added
+      }
+
+      if (!downloadedFromStorage) {
         const sheets = await composePhysicalA4PrintSheets({
           frontImageUrl: orderData.front_image_url || '',
           caption: orderData.front_design_caption || '',
@@ -44,28 +70,26 @@ export default function OrderSuccess() {
           color: orderData.back_design_color || '#E8B878',
           personalMessage: orderData.back_design_message || '',
         });
-        outerBase64 = sheets.a4OuterSideBase64;
-        innerBase64 = sheets.a4InnerSideBase64;
+
+        const downloadDataUrl = (dataUrl: string, filename: string) => {
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        };
+
+        downloadDataUrl(sheets.a4OuterSideBase64, `Lystosyk_${orderId.slice(0, 8)}_A4_Side1_Outer.png`);
+        setTimeout(() => {
+          downloadDataUrl(sheets.a4InnerSideBase64, `Lystosyk_${orderId.slice(0, 8)}_A4_Side2_Inner.png`);
+        }, 400);
       }
-
-      const downloadFile = (dataUrl: string, filename: string) => {
-        const a = document.createElement('a');
-        a.href = dataUrl;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-      };
-
-      downloadFile(outerBase64, `Lystosyk_${orderId.slice(0, 8)}_A4_Side1_Outer.png`);
-      setTimeout(() => {
-        downloadFile(innerBase64!, `Lystosyk_${orderId.slice(0, 8)}_A4_Side2_Inner.png`);
-      }, 400);
     } catch (error) {
       console.error('Error generating A4 print sheets:', error);
       toast({
         title: 'Помилка',
-        description: 'Не вдалося згенерувати A4 макети для друку',
+        description: 'Не вдалося завантажити A4 макети для друку',
         variant: 'destructive',
       });
     } finally {
@@ -300,7 +324,11 @@ export default function OrderSuccess() {
                 </li>
                 <li className="flex items-start gap-3 text-gray-700">
                   <span className="text-2xl">🎨</span>
-                  <span>Ми надрукуємо її у високій якості на професійному обладнанні</span>
+                  <span>
+                    {isPhysicalOrder
+                      ? 'Ми надрукуємо листівку, запишемо вашу пісню у звуковий модуль та зберемо її вручну'
+                      : 'Ми надрукуємо її у високій якості на професійному обладнанні'}
+                  </span>
                 </li>
                 <li className="flex items-start gap-3 text-gray-700">
                   <span className="text-2xl">📞</span>

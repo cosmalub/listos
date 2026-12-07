@@ -222,7 +222,8 @@ export function PhysicalFrontDesignStep({
           imageDescription,
           style: designData.style,
           userContext,
-          songImagery
+          songImagery,
+          format: 'physical'
         }
       });
 

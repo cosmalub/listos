@@ -264,19 +264,9 @@ const StudioPhysical = () => {
         personalMessage: postcardDesignData.back.personalMessage,
       });
 
-      // Save A4 print sheets in sessionStorage so the owner can immediately download them on OrderSuccess
-      try {
-        sessionStorage.setItem(`physical-a4-outer-${orderId}`, printSheets.a4OuterSideBase64);
-        sessionStorage.setItem(`physical-a4-inner-${orderId}`, printSheets.a4InnerSideBase64);
-      } catch (e) {
-        console.warn('SessionStorage quota exceeded for A4 sheets, will rely on uploaded URLs or re-render:', e);
-      }
-
       toast.loading('Завантаження на сервер...', { id: toastId });
 
-      // PHASE 2: Finalize order
-      // We upload the A4 Outer Print Sheet as frontImageBase64 or frontPreviewBase64,
-      // and also upload A4 sheets to storage if possible
+      // PHASE 2: Finalize order (uploads front cover & inside spread previews)
       const { error: finalizeError } = await supabase.functions.invoke('save-order', {
         body: {
           phase: 'finalize',
@@ -293,6 +283,34 @@ const StudioPhysical = () => {
       });
 
       if (finalizeError) throw finalizeError;
+
+      // PHASE 3: Upload both 300 DPI A4 die-cut print sheets sequentially to Supabase Storage for production
+      toast.loading('Зберігаємо макети А4 для друку...', { id: toastId });
+
+      const outerUpload = await supabase.functions.invoke('save-order', {
+        body: {
+          phase: 'upload-print-sheet',
+          orderId,
+          sheetName: 'a4-side1-outer',
+          imageBase64: printSheets.a4OuterSideBase64,
+        },
+      });
+
+      const innerUpload = await supabase.functions.invoke('save-order', {
+        body: {
+          phase: 'upload-print-sheet',
+          orderId,
+          sheetName: 'a4-side2-inner',
+          imageBase64: printSheets.a4InnerSideBase64,
+        },
+      });
+
+      if (outerUpload.error || innerUpload.error) {
+        console.error('Error uploading A4 print sheets to Supabase Storage:', {
+          outerError: outerUpload.error,
+          innerError: innerUpload.error,
+        });
+      }
 
       toast.success('Замовлення фізичної листівки збережено!', { id: toastId });
 

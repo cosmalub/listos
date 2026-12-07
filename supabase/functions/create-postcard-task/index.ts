@@ -1,21 +1,24 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { caption, imageDescription, style } = await req.json();
+    const { caption, imageDescription, style, format } = await req.json();
+    const isPhysical = format === 'physical';
+    const aspectRatio = isPhysical ? '9:16' : '2:3';
+
     console.log('Create postcard task called with:', { 
       caption, 
       imageDescription: imageDescription?.substring(0, 100),
-      style
+      style,
+      format: format || 'a6',
+      aspectRatio,
     });
 
     if (!caption || !imageDescription) {
@@ -27,10 +30,10 @@ serve(async (req) => {
       throw new Error('KIE_API_KEY is not configured');
     }
 
-    const prompt = createPostcardPrompt(caption, imageDescription, style || 'universal');
+    const prompt = createPostcardPrompt(caption, imageDescription, style || 'universal', isPhysical);
     console.log('Generated postcard prompt:', prompt.substring(0, 500));
 
-    const taskId = await createImageTask(prompt, KIE_API_KEY);
+    const taskId = await createImageTask(prompt, KIE_API_KEY, aspectRatio);
     console.log('Task created with ID:', taskId);
 
     return new Response(
@@ -52,7 +55,7 @@ serve(async (req) => {
   }
 });
 
-async function createImageTask(prompt: string, apiKey: string): Promise<string> {
+async function createImageTask(prompt: string, apiKey: string, aspectRatio: string): Promise<string> {
   console.log('Creating image generation task with Kie.ai API...');
   
   const response = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
@@ -65,7 +68,7 @@ async function createImageTask(prompt: string, apiKey: string): Promise<string> 
       model: 'nano-banana-pro',
       input: {
         prompt: prompt,
-        aspect_ratio: '2:3',
+        aspect_ratio: aspectRatio,
         resolution: '2K',
         output_format: 'png'
       }
@@ -91,7 +94,7 @@ async function createImageTask(prompt: string, apiKey: string): Promise<string> 
   return taskId;
 }
 
-function createPostcardPrompt(caption: string, imageDescription: string, style: string): string {
+function createPostcardPrompt(caption: string, imageDescription: string, style: string, isPhysical: boolean): string {
   const styleConfig: Record<string, { palette: string; mood: string }> = {
     joyful: {
       palette: 'vibrant warm colors — coral, golden yellow, turquoise accents',
@@ -108,6 +111,9 @@ function createPostcardPrompt(caption: string, imageDescription: string, style: 
   };
 
   const config = styleConfig[style] || styleConfig.universal;
+  const formatLine = isPhysical
+    ? '– високий вузький вертикальний формат 9:16 (під складану листівку 88×166 мм), текст тримай по центру з безпечними відступами від лівого й правого країв'
+    : '– вертикальний A6 (2:3 aspect ratio)';
 
   return `ІЛЮСТРАЦІЯ ДЛЯ ЛИСТІВКИ
 
@@ -136,7 +142,7 @@ ${imageDescription}
 ────────────────────────
 ФОРМАТ
 ────────────────────────
-– вертикальний A6 (2:3 aspect ratio)
+${formatLine}
 – 2D ілюстрація, без 3D ефектів
 – готовий до друку на весь формат (без полів)
 – NO photorealism, NO stock imagery
