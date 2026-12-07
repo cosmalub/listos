@@ -122,7 +122,10 @@ export const ChatInterface = forwardRef<ChatInterfaceRef, ChatInterfaceProps>(({
         const lyrics = lyricsMatch[1].trim();
         onLyricsGenerated(lyrics);
         setLastLyricsMessage(lyrics);
-      } else if (aiResponse.includes('Куплет') && aiResponse.includes('Припев')) {
+      } else if (
+        (aiResponse.includes('Куплет') && (aiResponse.includes('Приспів') || aiResponse.includes('Припев'))) ||
+        (aiResponse.includes('Verse') && aiResponse.includes('Chorus'))
+      ) {
         // Fallback: if response contains verse/chorus structure
         onLyricsGenerated(aiResponse);
         setLastLyricsMessage(aiResponse);
