@@ -3,6 +3,7 @@ import { Heart, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { StyleKey } from '@/lib/postcard-styles';
 import { isLightHex, splitMessageToParagraphs } from '@/lib/physical-postcard-generator';
+import logoListosikUrl from '@/assets/logo-listosik.png';
 
 export interface PhysicalFrontDesignData {
   mode: 'photo' | 'ai-generation';
@@ -265,35 +266,68 @@ export const PhysicalPostcardPreview = forwardRef<HTMLDivElement, PhysicalPostca
       </div>
     );
 
-    // 4. BACK COVER (Matching color + Barcode & Branding)
+    // 4. BACK COVER (Boutique inner frame + centered Lystosyk logo + clean footer)
+    const backInk = isLight ? 'rgba(82, 42, 54, 0.80)' : 'rgba(255, 240, 232, 0.88)';
+    const backInkSubtle = isLight ? 'rgba(82, 42, 54, 0.62)' : 'rgba(255, 240, 232, 0.72)';
+    const backFrameColor = isLight ? 'rgba(82, 42, 54, 0.28)' : 'rgba(255, 240, 232, 0.30)';
+
     const backCover = (
       <div
-        className="relative w-full h-full rounded-xl overflow-hidden shadow-lg ring-1 ring-black/10 flex flex-col items-center justify-end pb-7 px-4"
+        className="relative w-full h-full rounded-xl overflow-hidden shadow-lg ring-1 ring-black/10 flex flex-col items-center justify-between py-6 px-4 select-none"
         style={{ backgroundColor: bgColor }}
       >
-        {/* Barcode box */}
-        <div className="bg-white rounded px-2.5 py-1.5 shadow-sm flex flex-col items-center mb-2">
-          <div className="flex items-center gap-[1.5px] h-5">
-            {[2, 1, 3, 1, 2, 1, 3, 2, 1, 2, 1, 3, 1, 2].map((w, i) => (
-              <div
-                key={i}
-                className="bg-black h-full"
-                style={{ width: `${w}px` }}
-              />
-            ))}
-          </div>
-          <span className="text-[7px] font-mono text-black leading-none mt-0.5 tracking-wider">
-            4 820260 001249
-          </span>
+        {/* Subtle warm center glow */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: isLight
+              ? 'radial-gradient(circle at 50% 45%, rgba(255,255,255,0.48) 0%, rgba(255,255,255,0) 68%)'
+              : 'radial-gradient(circle at 50% 45%, rgba(255,240,225,0.24) 0%, rgba(255,240,225,0) 68%)',
+          }}
+        />
+
+        {/* Delicate inner boutique border (~5.3mm uniform margin) */}
+        <div
+          className="absolute left-[6%] right-[6%] top-[3.2%] bottom-[3.2%] rounded-lg pointer-events-none"
+          style={{ border: `1px solid ${backFrameColor}` }}
+        />
+
+        {/* Top spacer for optical centering around 45% */}
+        <div className="h-2" />
+
+        {/* Center: Official Lystosyk logo + divider + tagline */}
+        <div className="relative z-10 flex flex-col items-center w-full -mt-4">
+          <img
+            src={logoListosikUrl}
+            alt="Листосик"
+            className="w-[62%] h-auto object-contain drop-shadow-sm"
+          />
+          <div
+            className="w-[22%] h-[1px] my-3"
+            style={{ backgroundColor: backFrameColor }}
+          />
+          <p
+            className="text-[7px] sm:text-[7.5px] font-semibold uppercase tracking-wider text-center leading-tight px-2"
+            style={{ color: backInkSubtle }}
+          >
+            Музична листівка з власною піснею
+          </p>
         </div>
 
-        {/* Lystosyk branding */}
-        <div
-          className="text-center leading-tight"
-          style={{ color: isLight ? 'rgba(130,50,95,0.8)' : 'rgba(255,220,240,0.85)' }}
-        >
-          <p className="text-[9px] font-bold tracking-wider uppercase">LYSTOSYK.COM</p>
-          <p className="text-[7px] font-medium uppercase opacity-90">Музична листівка з власною піснею</p>
+        {/* Minimalist boutique footer */}
+        <div className="relative z-10 text-center leading-tight pb-2">
+          <p
+            className="text-[9px] font-bold tracking-[0.18em] uppercase"
+            style={{ color: backInk }}
+          >
+            LYSTOSYK.COM
+          </p>
+          <p
+            className="text-[6.5px] font-medium uppercase tracking-widest mt-0.5"
+            style={{ color: backInkSubtle }}
+          >
+            Створено з любов&apos;ю
+          </p>
         </div>
       </div>
     );
