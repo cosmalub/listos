@@ -363,7 +363,7 @@ export const MusicGeneration: React.FC<MusicGenerationProps> = ({
             {/* Show analyzed parameters in Dev Mode */}
             {analyzedParams && (
               <div className="space-y-2 mt-4 pt-4 border-t border-orange-200">
-                <Label className="text-xs font-semibold">Проаналізовані параметри з Claude:</Label>
+                <Label className="text-xs font-semibold">Проаналізовані параметри AI:</Label>
                 <div className="text-xs space-y-1 font-mono bg-background/50 p-3 rounded-md">
                   <div><span className="text-muted-foreground">Стиль:</span> <span className="font-semibold">{analyzedParams.style || 'auto'}</span></div>
                   <div><span className="text-muted-foreground">Назва:</span> <span className="font-semibold">{analyzedParams.title || 'auto'}</span></div>

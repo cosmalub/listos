@@ -34,9 +34,9 @@ serve(async (req) => {
       throw new Error('Lyrics are required');
     }
 
-    const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY');
-    if (!ANTHROPIC_API_KEY) {
-      throw new Error('ANTHROPIC_API_KEY is not configured');
+    const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
+    if (!OPENAI_API_KEY) {
+      throw new Error('OPENAI_API_KEY is not configured');
     }
 
     console.log('Analyzing lyrics for music generation...');
@@ -94,20 +94,7 @@ serve(async (req) => {
 
 ` : '';
 
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-5-20250929',
-        max_tokens: 3000,
-        messages: [
-          {
-            role: 'user',
-            content: `Проаналізуй текст пісні та ОБЕРИ РІВНО 4 найкращих стилів зі списку перевірених стилів для Suno.
+    const prompt = `Проаналізуй текст пісні та ОБЕРИ РІВНО 4 найкращих стилів зі списку перевірених стилів для Suno.
 
 ТЕКСТ ПІСНІ:
 ${lyrics}
@@ -257,7 +244,7 @@ ${feedbackSection}
    - Стать вокалу (якщо важливо)
    - "Найкраще для" використання
 
-3. **Визнач параметри**:
+4. **Визнач параметри**:
    - **title**: назва пісні (до 50 символів)
    - **vocalGender**: "male" або "female" (якщо стиль підтримує)
    - **styleWeight** (0-100): наскільки точно слідувати стилю
@@ -278,27 +265,70 @@ ${feedbackSection}
   "audioWeight": 55,
   "negativeTags": ["sad", "slow"],
   "reasoning": "Пояснення вибору стилів"
-}`
+}`;
+
+    const primaryModel = Deno.env.get('OPENAI_ANALYSIS_MODEL') || 'gpt-4.1-mini';
+    const fallbackModel = primaryModel === 'gpt-4o-mini' ? 'gpt-4o' : 'gpt-4o-mini';
+
+    const callOpenAI = async (model: string) => {
+      const isReasoningModel = /^(gpt-5|o1|o3|o4)/.test(model);
+      const body: Record<string, unknown> = {
+        model,
+        response_format: { type: 'json_object' },
+        messages: [
+          {
+            role: 'system',
+            content: 'Ти — музичний продюсер, який аналізує тексти пісень і підбирає стилі для Suno. Завжди повертай лише валідний JSON.'
+          },
+          {
+            role: 'user',
+            content: prompt
           }
-        ]
-      }),
-    });
+        ],
+      };
+
+      if (isReasoningModel) {
+        body.max_completion_tokens = 2000;
+      } else {
+        body.max_tokens = 1500;
+        body.temperature = 0.3;
+      }
+
+      return fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${OPENAI_API_KEY}`,
+        },
+        body: JSON.stringify(body),
+      });
+    };
+
+    let response = await callOpenAI(primaryModel);
+    let usedModel = primaryModel;
+
+    if (!response.ok) {
+      const primaryError = await response.text();
+      console.error(`OpenAI API error (${primaryModel}):`, response.status, primaryError);
+      response = await callOpenAI(fallbackModel);
+      usedModel = fallbackModel;
+    }
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error('Claude API error:', response.status, errorText);
-      throw new Error(`Claude API error: ${response.status}`);
+      console.error(`OpenAI API error (${usedModel}):`, response.status, errorText);
+      throw new Error(`OpenAI API error: ${response.status}`);
     }
 
     const data = await response.json();
-    const content = data.content[0].text;
+    const content = data.choices?.[0]?.message?.content || '';
 
-    console.log('Claude response:', content);
+    console.log(`OpenAI (${usedModel}) response:`, content);
 
-    // Parse JSON from Claude's response
+    // Parse JSON from OpenAI's response
     const jsonMatch = content.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      throw new Error('Failed to parse JSON from Claude response');
+      throw new Error('Failed to parse JSON from OpenAI response');
     }
 
     const analysis: AnalysisResponse = JSON.parse(jsonMatch[0]);
