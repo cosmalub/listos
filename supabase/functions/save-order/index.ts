@@ -17,8 +17,11 @@ Deno.serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const {
-      phase = 'finalize', // 'create' or 'finalize'
+      phase = 'finalize', // 'create', 'finalize', or 'upload-print-sheet'
       preOrderId,
+      orderId: inputOrderId,
+      sheetName,
+      imageBase64,
       lyrics,
       musicVariant,
       pageData,
@@ -28,6 +31,79 @@ Deno.serve(async (req) => {
       backImageBase64,
       qrCodeUrl,
     } = await req.json();
+
+    // Helper function to upload base64 image to postcards bucket
+    async function uploadBase64Image(base64Data: string, path: string) {
+      const base64Content = base64Data.includes(',') ? base64Data.split(',')[1] : base64Data;
+      const imageBuffer = Uint8Array.from(atob(base64Content), (c) => c.charCodeAt(0));
+
+      const { error } = await supabase.storage
+        .from('postcards')
+        .upload(path, imageBuffer, {
+          contentType: 'image/png',
+          upsert: true,
+        });
+
+      if (error) {
+        console.error(`Error uploading ${path}:`, error);
+        throw error;
+      }
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('postcards')
+        .getPublicUrl(path);
+
+      return publicUrl;
+    }
+
+    // PHASE 3 (optional, physical sound postcards): upload individual A4 print sheet
+    if (phase === 'upload-print-sheet') {
+      if (!inputOrderId || !sheetName || !imageBase64) {
+        return new Response(
+          JSON.stringify({ error: 'orderId, sheetName, and imageBase64 are required' }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+        );
+      }
+
+      const safeName = String(sheetName).replace(/[^a-zA-Z0-9_-]/g, '');
+      const storagePath = `${inputOrderId}/${safeName}.png`;
+      const publicUrl = await uploadBase64Image(imageBase64, storagePath);
+      console.log(`Uploaded print sheet ${storagePath}:`, publicUrl);
+
+      // Save direct download link into orders.internal_comment for easy access in Supabase Dashboard
+      const { data: orderRow } = await supabase
+        .from('orders')
+        .select('internal_comment')
+        .eq('id', inputOrderId)
+        .maybeSingle();
+
+      const label = safeName === 'a4-side1-outer'
+        ? 'A4 Side 1 (Outer)'
+        : safeName === 'a4-side2-inner'
+          ? 'A4 Side 2 (Inner)'
+          : safeName;
+
+      const existingLines = (orderRow?.internal_comment || '')
+        .split('\n')
+        .map((l: string) => l.trim())
+        .filter((l: string) => l.length > 0 && !l.startsWith(`${label}:`));
+
+      existingLines.push(`${label}: ${publicUrl}`);
+
+      const { error: commentError } = await supabase
+        .from('orders')
+        .update({ internal_comment: existingLines.join('\n') })
+        .eq('id', inputOrderId);
+
+      if (commentError) {
+        console.error('Error updating order internal_comment with print sheet URL:', commentError);
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, orderId: inputOrderId, sheetName: safeName, publicUrl }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+      );
+    }
 
     console.log('Saving order with data:', {
       phase,
@@ -179,30 +255,6 @@ Deno.serve(async (req) => {
     }
 
     // PHASE 2: 'finalize' phase - upload images and complete order
-    // Helper function to upload base64 image
-    async function uploadBase64Image(base64Data: string, path: string) {
-      const base64Content = base64Data.split(',')[1];
-      const imageBuffer = Uint8Array.from(atob(base64Content), (c) => c.charCodeAt(0));
-      
-      const { data, error } = await supabase.storage
-        .from('postcards')
-        .upload(path, imageBuffer, {
-          contentType: 'image/png',
-          upsert: true,
-        });
-
-      if (error) {
-        console.error(`Error uploading ${path}:`, error);
-        throw error;
-      }
-
-      const { data: { publicUrl } } = supabase.storage
-        .from('postcards')
-        .getPublicUrl(path);
-
-      return publicUrl;
-    }
-
     // Upload front image
     const frontImagePath = `${orderId}/front.png`;
     const frontImageUrl = await uploadBase64Image(frontImageBase64, frontImagePath);
