@@ -391,12 +391,15 @@ export async function composePhysicalInsideRightPanel(opts: {
   const outerR = Math.round(W * (15 / 87)); // Ø 30mm outer circle
   const innerR = Math.round(W * (11 / 87)); // Ø 22mm inner dashed tactile ring
 
-  // Soft circular halo behind the button so staff curves cleanly recede
+  // Soft circular halo behind the button so staff curves cleanly recede (same RGB -> 0 alpha, no dark ring!)
+  const bgHex = bgColor.replace('#', '');
+  const bgR = bgHex.length >= 6 ? parseInt(bgHex.slice(0, 2), 16) : 232;
+  const bgG = bgHex.length >= 6 ? parseInt(bgHex.slice(2, 4), 16) : 184;
+  const bgB = bgHex.length >= 6 ? parseInt(bgHex.slice(4, 6), 16) : 120;
   const haloGrad = ctx.createRadialGradient(centerX, centerY, outerR * 0.7, centerX, centerY, outerR * 1.45);
-  haloGrad.addColorStop(0, bgColor);
-  haloGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  haloGrad.addColorStop(0, `rgba(${bgR}, ${bgG}, ${bgB}, 0.85)`);
+  haloGrad.addColorStop(1, `rgba(${bgR}, ${bgG}, ${bgB}, 0)`);
   ctx.save();
-  ctx.globalAlpha = 0.75;
   ctx.fillStyle = haloGrad;
   ctx.beginPath();
   ctx.arc(centerX, centerY, outerR * 1.45, 0, Math.PI * 2);
@@ -604,6 +607,7 @@ export async function composePhysicalA4PrintSheets(opts: {
 }): Promise<{
   a4OuterSideBase64: string;
   a4InnerSideBase64: string;
+  a4PrintPdfBase64: string;
   frontPreviewBase64: string;
   insideSpreadPreviewBase64: string;
   backPreviewBase64: string;
@@ -818,13 +822,148 @@ export async function composePhysicalA4PrintSheets(opts: {
   void xRightEdge;
   void ixSpine4;
 
+  const a4PrintPdfBase64 = buildTwoPageA4PdfBase64(outerCanvas, innerCanvas);
+
   return {
     a4OuterSideBase64: canvasToDataUrl(outerCanvas),
     a4InnerSideBase64: canvasToDataUrl(innerCanvas),
+    a4PrintPdfBase64,
     frontPreviewBase64: canvasToDataUrl(frontCanvas),
     insideSpreadPreviewBase64: canvasToDataUrl(spreadCanvas),
     backPreviewBase64: canvasToDataUrl(backCanvas),
   };
+}
+
+/**
+ * Builds a genuine 2-page 297×210 mm (A4 Landscape, 300 DPI) PDF 1.4 document
+ * from the Outer (Page 1) and Inner (Page 2) A4 canvases with zero external dependencies.
+ */
+export function buildTwoPageA4PdfBase64(
+  page1Canvas: HTMLCanvasElement,
+  page2Canvas: HTMLCanvasElement
+): string {
+  const dataUrlToBytes = (dataUrl: string): Uint8Array => {
+    const base64 = dataUrl.split(',')[1];
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  };
+
+  const jpeg1 = dataUrlToBytes(page1Canvas.toDataURL('image/jpeg', 0.96));
+  const jpeg2 = dataUrlToBytes(page2Canvas.toDataURL('image/jpeg', 0.96));
+
+  // Exact A4 Landscape dimensions in PDF points (1 mm = 72 / 25.4 pt)
+  const pageW = '841.89'; // 297.00 mm
+  const pageH = '595.28'; // 210.00 mm
+
+  const encoder = new TextEncoder();
+  const chunks: Uint8Array[] = [];
+  let offset = 0;
+
+  const pushStr = (s: string) => {
+    const b = encoder.encode(s);
+    chunks.push(b);
+    offset += b.length;
+  };
+  const pushBytes = (b: Uint8Array) => {
+    chunks.push(b);
+    offset += b.length;
+  };
+
+  const offsets: number[] = [0]; // index 0 unused (free object 0)
+
+  // PDF header + standard 4-byte binary marker
+  pushStr('%PDF-1.4\n');
+  pushBytes(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+
+  const beginObj = (id: number) => {
+    offsets[id] = offset;
+    pushStr(`${id} 0 obj\n`);
+  };
+  const endObj = () => pushStr('\nendobj\n');
+
+  // 1: Catalog
+  beginObj(1);
+  pushStr('<< /Type /Catalog /Pages 2 0 R >>');
+  endObj();
+
+  // 2: Pages
+  beginObj(2);
+  pushStr(`<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>`);
+  endObj();
+
+  // Page 1 (Outer Side) -> Obj 3 (Page), Obj 4 (Image XObject), Obj 5 (Content Stream)
+  beginObj(3);
+  pushStr(
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
+    `/Resources << /XObject << /Im1 4 0 R >> >> /Contents 5 0 R >>`
+  );
+  endObj();
+
+  beginObj(4);
+  pushStr(
+    `<< /Type /XObject /Subtype /Image /Width ${page1Canvas.width} /Height ${page1Canvas.height} ` +
+    `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg1.length} >>\nstream\n`
+  );
+  pushBytes(jpeg1);
+  pushStr('\nendstream');
+  endObj();
+
+  const stream1 = `q ${pageW} 0 0 ${pageH} 0 0 cm /Im1 Do Q`;
+  beginObj(5);
+  pushStr(`<< /Length ${stream1.length} >>\nstream\n${stream1}\nendstream`);
+  endObj();
+
+  // Page 2 (Inner Side) -> Obj 6 (Page), Obj 7 (Image XObject), Obj 8 (Content Stream)
+  beginObj(6);
+  pushStr(
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
+    `/Resources << /XObject << /Im2 7 0 R >> >> /Contents 8 0 R >>`
+  );
+  endObj();
+
+  beginObj(7);
+  pushStr(
+    `<< /Type /XObject /Subtype /Image /Width ${page2Canvas.width} /Height ${page2Canvas.height} ` +
+    `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg2.length} >>\nstream\n`
+  );
+  pushBytes(jpeg2);
+  pushStr('\nendstream');
+  endObj();
+
+  const stream2 = `q ${pageW} 0 0 ${pageH} 0 0 cm /Im2 Do Q`;
+  beginObj(8);
+  pushStr(`<< /Length ${stream2.length} >>\nstream\n${stream2}\nendstream`);
+  endObj();
+
+  // Cross-reference table
+  const xrefOffset = offset;
+  const totalObjs = 9;
+  pushStr(`xref\n0 ${totalObjs}\n`);
+  pushStr('0000000000 65535 f \n');
+  for (let i = 1; i < totalObjs; i++) {
+    pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+  }
+
+  pushStr(`trailer\n<< /Size ${totalObjs} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+  // Concatenate into single Uint8Array and base64-encode safely in chunks
+  const full = new Uint8Array(offset);
+  let pos = 0;
+  for (const c of chunks) {
+    full.set(c, pos);
+    pos += c.length;
+  }
+
+  let binary = '';
+  const CHUNK = 0x8000;
+  for (let i = 0; i < full.length; i += CHUNK) {
+    binary += String.fromCharCode(...full.subarray(i, i + CHUNK));
+  }
+  return `data:application/pdf;base64,${btoa(binary)}`;
 }
 
 /**
@@ -884,31 +1023,62 @@ function drawDieCutAndFoldLines(
 
   ctx.save();
 
-  // 1. FOLD / CREASE LINES (Dashed gray/magenta line)
-  ctx.strokeStyle = 'rgba(80, 80, 80, 0.75)';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([12, 10]);
-
+  // 1. FOLD / CREASE LINES
   const verticalFolds = [x1, x2, x3, x4, x5, x6];
-  for (const fx of verticalFolds) {
-    ctx.beginPath();
-    ctx.moveTo(fx, bodyY);
-    ctx.lineTo(fx, bodyBottom);
-    ctx.stroke();
+  if (orientation === 'inner') {
+    // Full dashed crease lines on hidden inner pocket side for easy scoring & folding
+    ctx.strokeStyle = 'rgba(80, 80, 80, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([12, 10]);
+
+    for (const fx of verticalFolds) {
+      ctx.beginPath();
+      ctx.moveTo(fx, bodyY);
+      ctx.lineTo(fx, bodyBottom);
+      ctx.stroke();
+    }
+
+    for (const fy of [bodyY, topSpineY, bodyBottom, botSpineY]) {
+      ctx.beginPath();
+      ctx.moveTo(centerPanelLeft, fy);
+      ctx.lineTo(centerPanelRight, fy);
+      ctx.stroke();
+    }
+  } else {
+    // On visible outer side: draw crisp external tick marks in white waste margin so finished colored spines stay 100% clean!
+    const tickLen = mmToPx(5);
+    ctx.strokeStyle = 'rgba(60, 60, 60, 0.75)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([]);
+
+    for (const fx of verticalFolds) {
+      // Skip ticks that would cross inside the top/bottom flaps
+      const insideCenterFlap = fx >= centerPanelLeft && fx <= centerPanelRight;
+      if (!insideCenterFlap) {
+        ctx.beginPath();
+        ctx.moveTo(fx, bodyY - tickLen);
+        ctx.lineTo(fx, bodyY - mmToPx(0.8));
+        ctx.moveTo(fx, bodyBottom + mmToPx(0.8));
+        ctx.lineTo(fx, bodyBottom + tickLen);
+        ctx.stroke();
+      }
+    }
+
+    // External horizontal ticks beside the top/bottom 5mm spine folds
+    for (const fy of [topSpineY, botSpineY]) {
+      ctx.beginPath();
+      ctx.moveTo(centerPanelLeft - tickLen, fy);
+      ctx.lineTo(centerPanelLeft - mmToPx(0.8), fy);
+      ctx.moveTo(centerPanelRight + mmToPx(0.8), fy);
+      ctx.lineTo(centerPanelRight + tickLen, fy);
+      ctx.stroke();
+    }
   }
 
-  // Horizontal fold lines on the center 88mm panel (top & bottom 5mm spines)
-  for (const fy of [bodyY, topSpineY, bodyBottom, botSpineY]) {
-    ctx.beginPath();
-    ctx.moveTo(centerPanelLeft, fy);
-    ctx.lineTo(centerPanelRight, fy);
-    ctx.stroke();
-  }
-
-  // 2. OUTER CUT CONTOUR (Solid dark line)
+  // 2. OUTER CUT CONTOUR (Solid crisp line)
   ctx.setLineDash([]);
   ctx.strokeStyle = '#111111';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.5;
 
   // Top & Bottom edges of main panels (excluding center panel which extends into flaps)
   if (orientation === 'inner') {
@@ -970,15 +1140,21 @@ function drawDieCutAndFoldLines(
   ctx.lineTo(centerPanelRight, bodyBottom);
   ctx.stroke();
 
-  // Small legend in top-left corner of A4 margin
-  ctx.fillStyle = '#374151';
-  ctx.font = `bold ${mmToPx(2.4)}px Inter, sans-serif`;
+  // Compact legend strictly inside white waste area to the left of the top flap (never overlaps any flap!)
+  const legendMaxW = Math.max(mmToPx(40), centerPanelLeft - xStart - mmToPx(8));
+  ctx.fillStyle = '#4B5563';
+  ctx.font = `bold ${mmToPx(2.3)}px Inter, sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  const sheetLabel = orientation === 'outer'
-    ? 'ЛИСТ 1: ЗОВНІШНЯ СТОРОНА (A4 297×210 мм — Друк 100% без полів) | Суцільна лінія — різ, пунктир — згин'
-    : 'ЛИСТ 2: ВНУТРІШНЯ СТОРОНА (A4 297×210 мм — Друк 100% без полів) | 88.5 / 6 / 88 / 5 / 87 / 4 / 13 мм × 166 мм';
-  ctx.fillText(sheetLabel, xStart, mmToPx(0.8));
+  if (orientation === 'outer') {
+    ctx.fillText('СТОР. 1: ЗОВНІШНЯ (A4 297×210 мм)', xStart, mmToPx(4.5), legendMaxW);
+    ctx.font = `${mmToPx(2.0)}px Inter, sans-serif`;
+    ctx.fillText('Друк 100%, двосторонній по короткому краю', xStart, mmToPx(8.0), legendMaxW);
+  } else {
+    ctx.fillText('СТОР. 2: ВНУТРІШНЯ (A4 297×210 мм)', xStart, mmToPx(4.5), legendMaxW);
+    ctx.font = `${mmToPx(2.0)}px Inter, sans-serif`;
+    ctx.fillText('Суцільна — різ, пунктир — згин, червоне — кнопка', xStart, mmToPx(8.0), legendMaxW);
+  }
 
   ctx.restore();
 }

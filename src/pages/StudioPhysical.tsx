@@ -284,8 +284,17 @@ const StudioPhysical = () => {
 
       if (finalizeError) throw finalizeError;
 
-      // PHASE 3: Upload both 300 DPI A4 die-cut print sheets sequentially to Supabase Storage for production
-      toast.loading('Зберігаємо макети А4 для друку...', { id: toastId });
+      // PHASE 3: Upload 2-page print-ready A4 PDF (297x210mm) + PNG backups sequentially to Supabase Storage
+      toast.loading('Зберігаємо А4 макет для друку...', { id: toastId });
+
+      const pdfUpload = await supabase.functions.invoke('save-order', {
+        body: {
+          phase: 'upload-print-sheet',
+          orderId,
+          sheetName: 'a4-print-ready',
+          imageBase64: printSheets.a4PrintPdfBase64,
+        },
+      });
 
       const outerUpload = await supabase.functions.invoke('save-order', {
         body: {
@@ -305,8 +314,9 @@ const StudioPhysical = () => {
         },
       });
 
-      if (outerUpload.error || innerUpload.error) {
-        console.error('Error uploading A4 print sheets to Supabase Storage:', {
+      if (pdfUpload.error || outerUpload.error || innerUpload.error) {
+        console.error('Error uploading A4 print assets to Supabase Storage:', {
+          pdfError: pdfUpload.error,
           outerError: outerUpload.error,
           innerError: innerUpload.error,
         });

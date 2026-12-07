@@ -47,18 +47,15 @@ export default function OrderSuccess() {
         setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
       };
 
-      // Try downloading the already-saved A4 sheets directly from Supabase Storage
-      const { data: outerPub } = supabase.storage.from('postcards').getPublicUrl(`${orderId}/a4-side1-outer.png`);
-      const { data: innerPub } = supabase.storage.from('postcards').getPublicUrl(`${orderId}/a4-side2-inner.png`);
+      // Try downloading the already-saved 2-page print-ready A4 PDF directly from Supabase Storage
+      const { data: pdfPub } = supabase.storage.from('postcards').getPublicUrl(`${orderId}/a4-print-ready.pdf`);
 
       let downloadedFromStorage = false;
       try {
-        await downloadUrl(outerPub.publicUrl, `Lystosyk_${orderId.slice(0, 8)}_A4_Side1_Outer.png`);
-        await new Promise((r) => setTimeout(r, 350));
-        await downloadUrl(innerPub.publicUrl, `Lystosyk_${orderId.slice(0, 8)}_A4_Side2_Inner.png`);
+        await downloadUrl(pdfPub.publicUrl, `Lystosyk_${orderId.slice(0, 8)}_A4_PrintReady.pdf`);
         downloadedFromStorage = true;
       } catch {
-        // Fallback for older orders created before Storage upload was added
+        // Fallback for older orders created before PDF upload was added
       }
 
       if (!downloadedFromStorage) {
@@ -71,19 +68,12 @@ export default function OrderSuccess() {
           personalMessage: orderData.back_design_message || '',
         });
 
-        const downloadDataUrl = (dataUrl: string, filename: string) => {
-          const a = document.createElement('a');
-          a.href = dataUrl;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-        };
-
-        downloadDataUrl(sheets.a4OuterSideBase64, `Lystosyk_${orderId.slice(0, 8)}_A4_Side1_Outer.png`);
-        setTimeout(() => {
-          downloadDataUrl(sheets.a4InnerSideBase64, `Lystosyk_${orderId.slice(0, 8)}_A4_Side2_Inner.png`);
-        }, 400);
+        const a = document.createElement('a');
+        a.href = sheets.a4PrintPdfBase64;
+        a.download = `Lystosyk_${orderId.slice(0, 8)}_A4_PrintReady.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
       }
     } catch (error) {
       console.error('Error generating A4 print sheets:', error);
