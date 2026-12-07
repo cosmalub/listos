@@ -190,118 +190,9 @@ export async function composePhysicalFrontPanel(opts: {
 }
 
 /**
- * 2. Render Inside Left Panel (88.5 x 166 mm): Matching solid background + musical decoration
+ * 2. Render Inside Left Panel (88.5 x 166 mm): Matching solid background + Personal Message centered
  */
 export async function composePhysicalInsideLeftPanel(opts: {
-  color: string;
-  widthPx?: number;
-  heightPx?: number;
-}): Promise<HTMLCanvasElement> {
-  const W = opts.widthPx || PANEL_WIDTH_PX;
-  const H = opts.heightPx || PANEL_HEIGHT_PX;
-  const bgColor = opts.color || '#E8B878';
-  const isLight = isLightHex(bgColor);
-
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d')!;
-
-  // Background fill
-  ctx.fillStyle = bgColor;
-  ctx.fillRect(0, 0, W, H);
-
-  // Soft warm radial glow in the center
-  const centerX = W * 0.5;
-  const centerY = H * 0.5;
-  const glow = ctx.createRadialGradient(centerX, centerY, W * 0.05, centerX, centerY, W * 0.48);
-  if (isLight) {
-    glow.addColorStop(0, 'rgba(255, 255, 255, 0.55)');
-    glow.addColorStop(0.6, 'rgba(255, 255, 255, 0.18)');
-    glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  } else {
-    glow.addColorStop(0, 'rgba(255, 230, 180, 0.32)');
-    glow.addColorStop(0.6, 'rgba(255, 230, 180, 0.10)');
-    glow.addColorStop(1, 'rgba(255, 230, 180, 0)');
-  }
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
-
-  const strokeColor = isLight ? 'rgba(120, 75, 30, 0.35)' : 'rgba(255, 240, 210, 0.45)';
-  const accentColor = isLight ? 'rgba(90, 50, 15, 0.65)' : 'rgba(255, 245, 225, 0.8)';
-
-  // Draw flowing musical staff curves (like on the video)
-  ctx.save();
-  ctx.strokeStyle = strokeColor;
-  ctx.lineWidth = Math.max(2, Math.round(W * 0.0025));
-
-  for (let i = -2; i <= 2; i++) {
-    const offset = i * (W * 0.022);
-    ctx.beginPath();
-    ctx.moveTo(W * 0.18 + offset, H * 0.85);
-    ctx.bezierCurveTo(
-      W * 0.88 + offset, H * 0.65,
-      W * 0.12 + offset, H * 0.35,
-      W * 0.78 + offset, H * 0.14
-    );
-    ctx.stroke();
-  }
-
-  // Draw decorative sparkles and musical notes along the swirl
-  const notes = [
-    { x: 0.34, y: 0.24, symbol: '♪', size: 0.065, rot: -0.2 },
-    { x: 0.68, y: 0.20, symbol: '♫', size: 0.055, rot: 0.15 },
-    { x: 0.25, y: 0.42, symbol: '♬', size: 0.05, rot: -0.1 },
-    { x: 0.75, y: 0.48, symbol: '♪', size: 0.06, rot: 0.25 },
-    { x: 0.32, y: 0.70, symbol: '♫', size: 0.055, rot: -0.15 },
-    { x: 0.64, y: 0.76, symbol: '♪', size: 0.065, rot: 0.1 },
-  ];
-
-  ctx.fillStyle = accentColor;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  for (const n of notes) {
-    ctx.save();
-    ctx.translate(W * n.x, H * n.y);
-    ctx.rotate(n.rot);
-    ctx.font = `${Math.round(W * n.size)}px Georgia, serif`;
-    ctx.fillText(n.symbol, 0, 0);
-    ctx.restore();
-  }
-
-  // Draw central heart / treble emblem
-  ctx.save();
-  ctx.translate(centerX, centerY);
-  ctx.fillStyle = accentColor;
-  ctx.font = `${Math.round(W * 0.16)}px Georgia, serif`;
-  ctx.fillText('𝄞', 0, 0);
-  ctx.restore();
-
-  // Subtle decorative dots (bokeh)
-  const dots = [
-    { x: 0.48, y: 0.18, r: 0.008 },
-    { x: 0.56, y: 0.30, r: 0.012 },
-    { x: 0.40, y: 0.36, r: 0.007 },
-    { x: 0.62, y: 0.58, r: 0.010 },
-    { x: 0.38, y: 0.62, r: 0.009 },
-    { x: 0.50, y: 0.80, r: 0.011 },
-  ];
-  ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.65)' : 'rgba(255, 240, 200, 0.55)';
-  for (const d of dots) {
-    ctx.beginPath();
-    ctx.arc(W * d.x, H * d.y, W * d.r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.restore();
-  return canvas;
-}
-
-/**
- * 3. Render Inside Right Panel (87 x 166 mm): Matching solid background + Personal Message centered
- */
-export async function composePhysicalInsideRightPanel(opts: {
   color: string;
   message: string;
   widthPx?: number;
@@ -391,6 +282,176 @@ export async function composePhysicalInsideRightPanel(opts: {
     }
   }
 
+  return canvas;
+}
+
+/**
+ * 3. Render Inside Right Panel (87 x 166 mm, front wall of sound-module pocket):
+ *    Matching solid background + musical motif + centered under-paper tactile Play button
+ */
+export async function composePhysicalInsideRightPanel(opts: {
+  color: string;
+  widthPx?: number;
+  heightPx?: number;
+}): Promise<HTMLCanvasElement> {
+  const W = opts.widthPx || PANEL_WIDTH_PX;
+  const H = opts.heightPx || PANEL_HEIGHT_PX;
+  const bgColor = opts.color || '#E8B878';
+  const isLight = isLightHex(bgColor);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+
+  // Background fill
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, W, H);
+
+  // Soft warm radial glow in the center
+  const centerX = W * 0.5;
+  const centerY = H * 0.5;
+  const glow = ctx.createRadialGradient(centerX, centerY, W * 0.05, centerX, centerY, W * 0.52);
+  if (isLight) {
+    glow.addColorStop(0, 'rgba(255, 255, 255, 0.55)');
+    glow.addColorStop(0.6, 'rgba(255, 255, 255, 0.18)');
+    glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  } else {
+    glow.addColorStop(0, 'rgba(255, 230, 180, 0.32)');
+    glow.addColorStop(0.6, 'rgba(255, 230, 180, 0.10)');
+    glow.addColorStop(1, 'rgba(255, 230, 180, 0)');
+  }
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  const strokeColor = isLight ? 'rgba(120, 75, 30, 0.34)' : 'rgba(255, 240, 210, 0.42)';
+  const accentColor = isLight ? 'rgba(90, 50, 15, 0.72)' : 'rgba(255, 245, 225, 0.85)';
+
+  // Draw flowing musical staff curves
+  ctx.save();
+  ctx.strokeStyle = strokeColor;
+  ctx.lineWidth = Math.max(2, Math.round(W * 0.0025));
+
+  for (let i = -2; i <= 2; i++) {
+    const offset = i * (W * 0.022);
+    ctx.beginPath();
+    ctx.moveTo(W * 0.18 + offset, H * 0.86);
+    ctx.bezierCurveTo(
+      W * 0.88 + offset, H * 0.66,
+      W * 0.12 + offset, H * 0.34,
+      W * 0.78 + offset, H * 0.14
+    );
+    ctx.stroke();
+  }
+
+  // Draw decorative musical notes placed cleanly away from the center button & caption
+  const notes = [
+    { x: 0.30, y: 0.21, symbol: '♪', size: 0.065, rot: -0.2 },
+    { x: 0.70, y: 0.18, symbol: '♫', size: 0.055, rot: 0.15 },
+    { x: 0.22, y: 0.34, symbol: '♬', size: 0.048, rot: -0.1 },
+    { x: 0.78, y: 0.35, symbol: '♪', size: 0.055, rot: 0.22 },
+    { x: 0.26, y: 0.74, symbol: '♫', size: 0.055, rot: -0.15 },
+    { x: 0.70, y: 0.78, symbol: '♪', size: 0.065, rot: 0.12 },
+  ];
+
+  ctx.fillStyle = accentColor;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  for (const n of notes) {
+    ctx.save();
+    ctx.translate(W * n.x, H * n.y);
+    ctx.rotate(n.rot);
+    ctx.font = `${Math.round(W * n.size)}px Georgia, serif`;
+    ctx.fillText(n.symbol, 0, 0);
+    ctx.restore();
+  }
+
+  // Subtle decorative dots (bokeh) outside the center button zone
+  const dots = [
+    { x: 0.48, y: 0.16, r: 0.008 },
+    { x: 0.58, y: 0.28, r: 0.011 },
+    { x: 0.38, y: 0.30, r: 0.007 },
+    { x: 0.64, y: 0.70, r: 0.010 },
+    { x: 0.36, y: 0.82, r: 0.009 },
+    { x: 0.52, y: 0.85, r: 0.011 },
+  ];
+  ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.65)' : 'rgba(255, 240, 200, 0.55)';
+  for (const d of dots) {
+    ctx.beginPath();
+    ctx.arc(W * d.x, H * d.y, W * d.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // =========================================================================
+  // CENTERED UNDER-PAPER PUSH BUTTON TARGET (aligned 1:1 with 12x12mm switch)
+  // Exact physical center: (W/2, H/2) = (43.5mm, 83mm) on 87x166mm panel
+  // =========================================================================
+  const outerR = Math.round(W * (15 / 87)); // Ø 30mm outer circle
+  const innerR = Math.round(W * (11 / 87)); // Ø 22mm inner dashed tactile ring
+
+  // Soft circular halo behind the button so staff curves cleanly recede
+  const haloGrad = ctx.createRadialGradient(centerX, centerY, outerR * 0.7, centerX, centerY, outerR * 1.45);
+  haloGrad.addColorStop(0, bgColor);
+  haloGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.save();
+  ctx.globalAlpha = 0.75;
+  ctx.fillStyle = haloGrad;
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, outerR * 1.45, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Outer translucent button disc + subtle border
+  ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.58)' : 'rgba(255, 255, 255, 0.14)';
+  ctx.strokeStyle = isLight ? 'rgba(90, 50, 15, 0.45)' : 'rgba(255, 245, 225, 0.58)';
+  ctx.lineWidth = Math.max(3, Math.round(W * 0.0045));
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, outerR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Inner dashed tactile ring framing the hidden 12x12mm switch underneath
+  ctx.save();
+  ctx.strokeStyle = isLight ? 'rgba(90, 50, 15, 0.42)' : 'rgba(255, 245, 225, 0.52)';
+  ctx.lineWidth = Math.max(2, Math.round(W * 0.003));
+  ctx.setLineDash([Math.round(W * 0.012), Math.round(W * 0.009)]);
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, innerR, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Crisp Play triangle icon (optically centered)
+  const triH = Math.round(W * 0.105); // ~9.1mm tall
+  const triW = Math.round(triH * 0.86);
+  const optShiftX = Math.round(triW * 0.12);
+  const triLeftX = centerX - triW / 2 + optShiftX;
+  const triRightX = centerX + triW / 2 + optShiftX;
+
+  ctx.save();
+  ctx.fillStyle = isLight ? '#5A320F' : '#FFF5E1';
+  ctx.strokeStyle = isLight ? '#5A320F' : '#FFF5E1';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(4, Math.round(W * 0.008));
+  ctx.beginPath();
+  ctx.moveTo(triLeftX, centerY - triH / 2);
+  ctx.lineTo(triRightX, centerY);
+  ctx.lineTo(triLeftX, centerY + triH / 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Subtle uppercase instruction label beneath the button circle
+  const labelFontSize = Math.round(W * 0.036); // ~3.1mm tall
+  const labelY = centerY + outerR + Math.round(W * 0.085);
+  ctx.fillStyle = isLight ? 'rgba(65, 36, 12, 0.86)' : 'rgba(255, 245, 225, 0.92)';
+  ctx.font = `700 ${labelFontSize}px Inter, system-ui, -apple-system, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('НАТИСНИ, ЩОБ ПОЧУТИ', centerX, labelY);
+
+  ctx.restore();
   return canvas;
 }
 
@@ -487,14 +548,14 @@ export function canvasToDataUrl(canvas: HTMLCanvasElement): string {
  * Main body Y range = [2 + 20, 2 + 20 + 166] = [22 mm, 188 mm]
  *
  * SIDE 2 (Inner side — matches the user's photo orientation):
- * - Left [88.5 mm]: Inside Left panel (colored background + musical decoration)
+ * - Left [88.5 mm]: Inside Left panel (Personal Message centered on matching background)
  * - Spine [6 mm]: Colored fold spine
  * - Center [88 mm] + Spine [5 mm] + Right [87 mm] + Glue flap [4 + 13 mm]:
- *   Inside of sound-module pocket (light guide marks + dimension labels)
+ *   Inside of sound-module pocket (light guide marks + exact 12x12mm button gluing target)
  *
  * SIDE 1 (Outer side — horizontally mirrored so double-sided A4 printing registers 1:1):
  * - Left glue flap [13 + 4 mm]: White glue tab + 4mm colored spine
- * - Left-most panel [87 mm]: Inside Right panel (Personal Message — folds inward to face Inside Left!)
+ * - Left-most panel [87 mm]: Inside Right panel (Musical motif + Centered under-paper Play button — folds inward over pocket!)
  * - Spine [5 mm]: Colored fold spine
  * - Center panel [88 mm] (with top & bottom 5+15mm flaps): Back Cover (branding + barcode)
  * - Spine [6 mm]: Colored fold spine
@@ -533,12 +594,12 @@ export async function composePhysicalA4PrintSheets(opts: {
     }),
     composePhysicalInsideLeftPanel({
       color: bgColor,
+      message: opts.personalMessage,
       widthPx: w88_5,
       heightPx: h166,
     }),
     composePhysicalInsideRightPanel({
       color: bgColor,
-      message: opts.personalMessage,
       widthPx: w87,
       heightPx: h166,
     }),
@@ -648,11 +709,66 @@ export async function composePhysicalA4PrintSheets(opts: {
   // Helpful subtle assembly annotations inside the pocket (will be hidden when glued)
   iCtx.save();
   iCtx.fillStyle = '#9CA3AF';
-  iCtx.font = `${mmToPx(3.2)}px Inter, sans-serif`;
+  iCtx.font = `${mmToPx(3.0)}px Inter, sans-serif`;
   iCtx.textAlign = 'center';
+  iCtx.textBaseline = 'middle';
   iCtx.fillText('ВНУТРІШНЯ ЧАСТИНА КИШЕНІ ПІД ЗВУКОВИЙ МОДУЛЬ (88 мм)', ixPanel88 + w88 / 2, bodyY + h166 / 2 - mmToPx(4));
   iCtx.fillText('(Склеюється всередину з правою панеллю 87 мм)', ixPanel88 + w88 / 2, bodyY + h166 / 2 + mmToPx(4));
-  iCtx.fillText('ЗВОРОТ ПРАВОЇ ПАНЕЛІ (87 мм — всередині кишені)', ixPanel87 + w87 / 2, bodyY + h166 / 2);
+
+  // Exact mirrored mounting target for the 12x12mm physical tactile push button
+  // Center is (43.5mm, 83mm) on the 87x166mm panel — aligns 1:1 with the Play button on Side 1!
+  const btnCenterX = ixPanel87 + w87 / 2;
+  const btnCenterY = bodyY + h166 / 2;
+  const playCircleR = mmToPx(15); // Ø 30mm projection of printed Play circle on opposite face
+  const switchSize = mmToPx(12);  // 12x12mm tactile button housing
+  const plungerR = mmToPx(3.75);  // Ø 7.5mm round plunger center
+
+  // Faint dashed outline showing where the Ø 30mm printed Play circle sits on the front face
+  iCtx.strokeStyle = 'rgba(156, 163, 175, 0.7)';
+  iCtx.lineWidth = 2;
+  iCtx.setLineDash([8, 6]);
+  iCtx.beginPath();
+  iCtx.arc(btnCenterX, btnCenterY, playCircleR, 0, Math.PI * 2);
+  iCtx.stroke();
+
+  // Crisp 12x12mm red placement square for the tactile switch body
+  iCtx.setLineDash([]);
+  iCtx.strokeStyle = '#DC2626';
+  iCtx.lineWidth = 3;
+  iCtx.strokeRect(
+    btnCenterX - switchSize / 2,
+    btnCenterY - switchSize / 2,
+    switchSize,
+    switchSize
+  );
+
+  // Center plunger circle (Ø 7.5mm) + crosshair
+  iCtx.strokeStyle = 'rgba(220, 38, 38, 0.7)';
+  iCtx.lineWidth = 2;
+  iCtx.beginPath();
+  iCtx.arc(btnCenterX, btnCenterY, plungerR, 0, Math.PI * 2);
+  iCtx.stroke();
+
+  const crossArm = mmToPx(9);
+  iCtx.beginPath();
+  iCtx.moveTo(btnCenterX - crossArm, btnCenterY);
+  iCtx.lineTo(btnCenterX + crossArm, btnCenterY);
+  iCtx.moveTo(btnCenterX, btnCenterY - crossArm);
+  iCtx.lineTo(btnCenterX, btnCenterY + crossArm);
+  iCtx.stroke();
+
+  // Assembly instructions above and below the button target
+  iCtx.fillStyle = '#6B7280';
+  iCtx.font = `600 ${mmToPx(2.8)}px Inter, sans-serif`;
+  iCtx.fillText('ЗВОРОТ ПРАВОЇ ПАНЕЛІ (87 мм — всередині кишені)', btnCenterX, btnCenterY - playCircleR - mmToPx(8));
+
+  iCtx.fillStyle = '#DC2626';
+  iCtx.font = `700 ${mmToPx(3.0)}px Inter, sans-serif`;
+  iCtx.fillText('КЛЕЇТИ КНОПКУ 12×12 мм СЮДИ (ПІД ПАПІР)', btnCenterX, btnCenterY + playCircleR + mmToPx(7));
+
+  iCtx.fillStyle = '#6B7280';
+  iCtx.font = `${mmToPx(2.5)}px Inter, sans-serif`;
+  iCtx.fillText('Центр: 43.5 × 83 мм (співпадає 1:1 з ▶ на лицьовій)', btnCenterX, btnCenterY + playCircleR + mmToPx(12));
   iCtx.restore();
 
   // Draw Die-Cut (solid) and Crease/Fold (dashed) lines for Inner Sheet

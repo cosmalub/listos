@@ -39,16 +39,16 @@ async function extractDominantColorsFromImage(frontDesign: PhysicalFrontDesignDa
 
 /**
  * Clean QR references from AI-generated personal message so it fits the Sound Postcard
- * (where music plays automatically upon opening the card).
+ * (where music plays when pressing the hidden tactile button inside the card).
  */
 function adaptMessageForSoundPostcard(rawMessage: string): string {
   if (!rawMessage) return '';
-  let text = rawMessage
-    .replace(/відскануй\s+qr-?код\s+(і|та)\s+/gi, 'відкрий листівку і ')
-    .replace(/скануй\s+qr-?код\s+(і|та)\s+/gi, 'слухай цю мелодію і ')
+  const text = rawMessage
+    .replace(/відскануй\s+qr-?код\s+(і|та)\s+/gi, 'натисни кнопку і ')
+    .replace(/скануй\s+qr-?код\s+(і|та)\s+/gi, 'натисни кнопку і ')
     .replace(/у\s+цьому\s+qr-?коді\s+чекає/gi, 'у цій листівці звучить')
     .replace(/за\s+цим\s+qr-?кодом/gi, 'у цій листівці')
-    .replace(/qr-?код/gi, 'листівку');
+    .replace(/qr-?код/gi, 'кнопку');
   return text.trim();
 }
 
@@ -75,9 +75,9 @@ async function generateSoundCardMessage(caption: string, lyrics: string): Promis
   } catch (error) {
     console.error('Error generating sound card message:', error);
     const fallbackMessages = [
-      'Моя люба, ця пісня — моє серце, що б’ється лише для тебе. Відкрий листівку і почуй слова, які я співав тисячу разів у думках.\n\nТи — моє кохання назавжди!',
-      'Дорогий друже! Ця особлива мелодія створена спеціально для тебе. Нехай кожна нота цієї листівки дарує тобі тепло, радість і щиру посмішку!',
-      'Найріднішій людині! Коли ти відкриваєш цю листівку, лунає пісня, написана саме про тебе. Слухай серцем і пам’ятай, як сильно ми тебе любимо!'
+      'Моя люба, ця пісня — моє серце, що б’ється лише для тебе. Натисни кнопку всередині і почуй слова, які я співав тисячу разів у думках.\n\nТи — моє кохання назавжди!',
+      'Дорогий друже! Ця особлива мелодія створена спеціально для тебе. Натисни кнопку всередині — нехай кожна нота цієї листівки дарує тобі тепло, радість і щиру посмішку!',
+      'Найріднішій людині! Натисни кнопку всередині цієї листівки, і зазвучить пісня, написана саме про тебе. Слухай серцем і пам’ятай, як сильно ми тебе любимо!'
     ];
     return fallbackMessages[Math.floor(Math.random() * fallbackMessages.length)];
   }
@@ -223,11 +223,11 @@ export function PhysicalInsideDesignStep({
       {/* 2. Personal Message */}
       <Card>
         <CardHeader>
-          <CardTitle>2. Текст привітання всередині листівки (права сторінка)</CardTitle>
+          <CardTitle>2. Текст привітання всередині листівки (ліва сторінка)</CardTitle>
           <p className="text-sm text-muted-foreground mt-2">
             {isGeneratingMessage
               ? 'Створюємо тепле привітання на основі вашої пісні...'
-              : 'Ми створили персональне привітання для внутрішнього розвороту. Ви можете відредагувати його або згенерувати інший варіант.'}
+              : 'Текст розміщується на лівій сторінці розвороту, а на правій по центру розташована прихована кнопка запуску пісні. Ви можете відредагувати привітання або згенерувати інший варіант.'}
           </p>
         </CardHeader>
         <CardContent>

@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import { Heart, Loader2, Music } from 'lucide-react';
+import { Heart, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { StyleKey } from '@/lib/postcard-styles';
 import { isLightHex, splitMessageToParagraphs } from '@/lib/physical-postcard-generator';
@@ -119,67 +119,8 @@ export const PhysicalPostcardPreview = forwardRef<HTMLDivElement, PhysicalPostca
       </div>
     );
 
-    // 2. INSIDE LEFT PAGE (Matching color + Musical motif)
+    // 2. INSIDE LEFT PAGE (Matching color + Personal Message)
     const insideLeftPage = (
-      <div
-        className="relative w-full h-full overflow-hidden flex items-center justify-center"
-        style={{ backgroundColor: bgColor }}
-      >
-        {/* Warm radial glow */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background: isLight
-              ? 'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0) 68%)'
-              : 'radial-gradient(circle at 50% 50%, rgba(255,230,180,0.35) 0%, rgba(255,230,180,0) 68%)'
-          }}
-        />
-
-        {/* Decorative musical staff SVG */}
-        <svg
-          viewBox="0 0 200 380"
-          className="absolute inset-0 w-full h-full pointer-events-none opacity-60"
-          fill="none"
-        >
-          {[-12, -6, 0, 6, 12].map((offset, idx) => (
-            <path
-              key={idx}
-              d={`M ${35 + offset} 330 C ${175 + offset} 250, ${25 + offset} 130, ${155 + offset} 50`}
-              stroke={isLight ? 'rgba(120,75,30,0.4)' : 'rgba(255,240,210,0.5)'}
-              strokeWidth="1.2"
-            />
-          ))}
-        </svg>
-
-        {/* Floating musical notes & central emblem */}
-        <div className="relative z-10 flex flex-col items-center justify-center space-y-3">
-          <span
-            className="text-xl select-none opacity-80 -translate-x-8 -translate-y-6"
-            style={{ color: isLight ? 'rgba(90,50,15,0.75)' : 'rgba(255,245,225,0.85)' }}
-          >
-            ♪
-          </span>
-          <div
-            className="w-16 h-16 rounded-full flex items-center justify-center shadow-inner"
-            style={{
-              backgroundColor: isLight ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.12)',
-              color: isLight ? 'rgba(90,50,15,0.85)' : 'rgba(255,245,225,0.95)'
-            }}
-          >
-            <Music className="w-8 h-8" />
-          </div>
-          <span
-            className="text-xl select-none opacity-80 translate-x-8 translate-y-6"
-            style={{ color: isLight ? 'rgba(90,50,15,0.75)' : 'rgba(255,245,225,0.85)' }}
-          >
-            ♫
-          </span>
-        </div>
-      </div>
-    );
-
-    // 3. INSIDE RIGHT PAGE (Matching color + Personal Message)
-    const insideRightPage = (
       <div
         className="relative w-full h-full overflow-hidden flex flex-col items-center justify-center p-4 sm:p-6"
         style={{ backgroundColor: bgColor }}
@@ -226,6 +167,101 @@ export const PhysicalPostcardPreview = forwardRef<HTMLDivElement, PhysicalPostca
             Ваше особисте привітання
           </p>
         )}
+      </div>
+    );
+
+    // 3. INSIDE RIGHT PAGE (Matching color + Musical motif + Centered Under-Paper Play Button)
+    const insideRightPage = (
+      <div
+        className="relative w-full h-full overflow-hidden flex items-center justify-center"
+        style={{ backgroundColor: bgColor }}
+      >
+        {/* Warm radial glow */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: isLight
+              ? 'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.58) 0%, rgba(255,255,255,0) 68%)'
+              : 'radial-gradient(circle at 50% 50%, rgba(255,230,180,0.32) 0%, rgba(255,230,180,0) 68%)'
+          }}
+        />
+
+        {/* Decorative musical staff SVG */}
+        <svg
+          viewBox="0 0 200 380"
+          className="absolute inset-0 w-full h-full pointer-events-none opacity-65"
+          fill="none"
+        >
+          {[-12, -6, 0, 6, 12].map((offset, idx) => (
+            <path
+              key={idx}
+              d={`M ${35 + offset} 330 C ${175 + offset} 250, ${25 + offset} 130, ${155 + offset} 50`}
+              stroke={isLight ? 'rgba(120,75,30,0.38)' : 'rgba(255,240,210,0.46)'}
+              strokeWidth="1.2"
+            />
+          ))}
+        </svg>
+
+        {/* Floating musical notes positioned cleanly away from center button */}
+        <span
+          className="absolute top-[18%] left-[24%] text-base sm:text-lg select-none opacity-80 -rotate-12 pointer-events-none"
+          style={{ color: isLight ? 'rgba(90,50,15,0.72)' : 'rgba(255,245,225,0.85)' }}
+        >
+          ♪
+        </span>
+        <span
+          className="absolute top-[15%] right-[22%] text-sm sm:text-base select-none opacity-80 rotate-12 pointer-events-none"
+          style={{ color: isLight ? 'rgba(90,50,15,0.72)' : 'rgba(255,245,225,0.85)' }}
+        >
+          ♫
+        </span>
+        <span
+          className="absolute bottom-[22%] left-[22%] text-sm sm:text-base select-none opacity-80 -rotate-6 pointer-events-none"
+          style={{ color: isLight ? 'rgba(90,50,15,0.72)' : 'rgba(255,245,225,0.85)' }}
+        >
+          ♫
+        </span>
+        <span
+          className="absolute bottom-[18%] right-[24%] text-base sm:text-lg select-none opacity-80 rotate-12 pointer-events-none"
+          style={{ color: isLight ? 'rgba(90,50,15,0.72)' : 'rgba(255,245,225,0.85)' }}
+        >
+          ♪
+        </span>
+
+        {/* Centered Under-Paper Push Button (exact 50%/50% center) */}
+        <div
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-[35%] aspect-square rounded-full flex items-center justify-center shadow-sm"
+          style={{
+            backgroundColor: isLight ? 'rgba(255,255,255,0.58)' : 'rgba(255,255,255,0.14)',
+            border: `1.5px solid ${isLight ? 'rgba(90,50,15,0.45)' : 'rgba(255,245,225,0.58)'}`,
+          }}
+        >
+          <div
+            className="w-[74%] h-[74%] rounded-full border border-dashed flex items-center justify-center"
+            style={{
+              borderColor: isLight ? 'rgba(90,50,15,0.42)' : 'rgba(255,245,225,0.52)',
+            }}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="w-[46%] h-[46%] translate-x-[1px]"
+              fill={isLight ? '#5A320F' : '#FFF5E1'}
+            >
+              <polygon points="7,5 20,12 7,19" />
+            </svg>
+          </div>
+        </div>
+
+        {/* Instruction label neatly below the centered button */}
+        <span
+          className="absolute top-[64%] left-1/2 -translate-x-1/2 z-10 font-bold uppercase tracking-wider text-center whitespace-nowrap select-none"
+          style={{
+            fontSize: size === 'large' ? '9px' : '7.5px',
+            color: isLight ? 'rgba(65,36,12,0.86)' : 'rgba(255,245,225,0.92)',
+          }}
+        >
+          НАТИСНИ, ЩОБ ПОЧУТИ
+        </span>
       </div>
     );
 
