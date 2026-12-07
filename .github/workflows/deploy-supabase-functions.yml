@@ -1,0 +1,63 @@
+name: Deploy Supabase Edge Functions
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
+  workflow_dispatch:
+    inputs:
+      functions:
+        description: 'Space-separated function names to deploy (leave empty to deploy all)'
+        required: false
+        default: ''
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: fmucxrtpiqxnfgvamjlo
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Determine functions to deploy
+        id: targets
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.functions }}" ]; then
+            echo "list=${{ inputs.functions }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            CHANGED=$(git diff --name-only HEAD~1 HEAD -- supabase/functions/ | awk -F/ 'NF>=3 {print $3}' | sort -u | tr '\n' ' ')
+            echo "list=$CHANGED" >> "$GITHUB_OUTPUT"
+          else
+            ALL=$(ls -1 supabase/functions | tr '\n' ' ')
+            echo "list=$ALL" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy Edge Functions
+        shell: bash
+        run: |
+          FUNCS="${{ steps.targets.outputs.list }}"
+          if [ -z "$FUNCS" ]; then
+            echo "No functions to deploy."
+            exit 0
+          fi
+          echo "Deploying functions: $FUNCS"
+          for fn in $FUNCS; do
+            if [ -d "supabase/functions/$fn" ]; then
+              echo "--- Deploying $fn ---"
+              supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt
+            fi
+          done
