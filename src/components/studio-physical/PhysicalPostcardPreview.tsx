@@ -113,7 +113,7 @@ export const PhysicalPostcardPreview = forwardRef<HTMLDivElement, PhysicalPostca
             </div>
             <div className="space-y-1">
               <p className="text-muted-foreground font-medium text-sm">Лицьова обкладинка</p>
-              <p className="text-xs text-muted-foreground">88 × 166 мм</p>
+              <p className="text-xs text-muted-foreground">Складана музична листівка</p>
             </div>
           </div>
         )}

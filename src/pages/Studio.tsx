@@ -26,7 +26,7 @@ import { posthog } from '@/providers/PostHogProvider';
 const steps = [
   { id: 1, title: 'Створення слів', description: 'Створюємо слова для пісні' },
   { id: 1.5, title: 'Вибір стилю', description: 'Обираємо стиль музики' },
-  { id: 2, title: 'Генерація музики', description: 'Генеруємо 2 варіанти на основі тексту' },
+  { id: 2, title: 'Вибір мелодії', description: 'Обираємо найкраще звучання пісні' },
   { id: 3, title: 'Сторінка з піснею', description: 'Створюємо персональну сторінку з піснею' },
   { id: 4, title: 'Дизайн листівки', description: 'Робимо дизайн листівки з QR-кодом' },
 ];

@@ -243,7 +243,7 @@ export default function OrderSuccess() {
             <div className="grid md:grid-cols-2 gap-8 mb-12">
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 mb-3 text-center">
-                  {isPhysicalOrder ? 'Лицьова обкладинка (88×166 мм)' : 'Лицьова сторона'}
+                  {isPhysicalOrder ? 'Лицьова обкладинка' : 'Лицьова сторона'}
                 </h3>
                 <div className={`${isPhysicalOrder ? 'aspect-[88/166] max-w-[260px] mx-auto' : 'aspect-[105/148]'} rounded-lg overflow-hidden border-2 border-gray-200`}>
                   {orderData.front_image_url ? (

@@ -524,7 +524,7 @@ export function PhysicalFrontDesignStep({
       <div className="space-y-4 border-2 border-dashed border-muted-foreground/20 rounded-lg p-6">
         <h2 className="text-lg font-semibold">1. Підпис для обкладинки</h2>
         <p className="text-sm text-muted-foreground">
-          Підпис буде розміщено на лицьовій обкладинці фізичної листівки (формат 88 × 166 мм)
+          Підпис буде розміщено на лицьовій обкладинці листівки
         </p>
 
         <Textarea
