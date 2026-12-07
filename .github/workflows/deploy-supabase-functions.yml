@@ -58,7 +58,7 @@ jobs:
           for fn in $FUNCS; do
             if [ -d "supabase/functions/$fn" ]; then
               echo "--- Deploying $fn ---"
-              if ! OUT=$(supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt --use-api 2>&1); then
+              if ! OUT=$(supabase functions deploy "$fn" --remote="$PROJECT_REF" --yes --no-verify-jwt --use-api 2>&1); then
                 echo "$OUT"
                 ERR_ONE_LINE=$(echo "$OUT" | tail -n 10 | tr '\n' ' ' | sed 's/%/%25/g')
                 echo "::error title=Deploy failed ($fn)::$ERR_ONE_LINE"
