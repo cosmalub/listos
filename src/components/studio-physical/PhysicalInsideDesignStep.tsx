@@ -38,17 +38,17 @@ async function extractDominantColorsFromImage(frontDesign: PhysicalFrontDesignDa
 }
 
 /**
- * Clean QR references from AI-generated personal message so it fits the Sound Postcard
- * (where music plays when pressing the hidden tactile button inside the card).
+ * Safety-net cleanup in case an AI response ever mentions a QR code on a physical sound postcard.
  */
 function adaptMessageForSoundPostcard(rawMessage: string): string {
   if (!rawMessage) return '';
   const text = rawMessage
-    .replace(/відскануй\s+qr-?код\s+(і|та)\s+/gi, 'натисни кнопку і ')
-    .replace(/скануй\s+qr-?код\s+(і|та)\s+/gi, 'натисни кнопку і ')
+    .replace(/відскануй\s+qr-?код\s+(і|та)\s+/gi, 'натисни кнопку поруч і ')
+    .replace(/скануй\s+qr-?код\s+(і|та)\s+/gi, 'натисни кнопку поруч і ')
+    .replace(/через\s+qr-?код/gi, 'у цій листівці')
     .replace(/у\s+цьому\s+qr-?коді\s+чекає/gi, 'у цій листівці звучить')
     .replace(/за\s+цим\s+qr-?кодом/gi, 'у цій листівці')
-    .replace(/qr-?код/gi, 'кнопку');
+    .replace(/qr-?код/gi, 'цю листівку');
   return text.trim();
 }
 
@@ -59,7 +59,7 @@ async function generateSoundCardMessage(caption: string, lyrics: string): Promis
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ caption, lyrics }),
+        body: JSON.stringify({ caption, lyrics, postcardType: 'physical' }),
       }
     );
 
