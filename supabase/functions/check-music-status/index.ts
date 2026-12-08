@@ -80,52 +80,74 @@ Deno.serve(async (req) => {
     const { taskId } = await req.json();
 
     if (!taskId) {
-      throw new Error('Task ID is required');
+      return new Response(
+        JSON.stringify({ status: 'failed', success: false, error: 'Task ID is required' }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
-    const apiKey = Deno.env.get('SUNO_API_KEY') || Deno.env.get('KIE_API_KEY');
-    if (!apiKey) {
-      throw new Error('SUNO_API_KEY / KIE_API_KEY is not configured');
+    const sunoKey = Deno.env.get('SUNO_API_KEY')?.trim();
+    const kieKey = Deno.env.get('KIE_API_KEY')?.trim();
+    const candidateKeys = [sunoKey, kieKey].filter(
+      (k, idx, arr): k is string => Boolean(k) && arr.indexOf(k) === idx
+    );
+
+    if (candidateKeys.length === 0) {
+      return new Response(
+        JSON.stringify({ status: 'failed', success: false, error: 'SUNO_API_KEY / KIE_API_KEY is not configured' }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     console.log('Checking Suno status for task:', taskId);
 
-    // 1. Primary: unified Kie.ai Jobs API (Suno V6)
-    let statusResponse = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-    });
+    let statusResult: any = null;
+    let lastError = 'Failed to check task status';
 
-    let statusResult = statusResponse.ok ? await statusResponse.json() : null;
-
-    // 2. Legacy fallback for tasks created via old /api/v1/generate endpoint
-    if (!statusResponse.ok || statusResult?.code !== 200) {
-      console.log('Unified recordInfo returned non-200, trying legacy generate/record-info...');
-      statusResponse = await fetch(`https://api.kie.ai/api/v1/generate/record-info?taskId=${taskId}`, {
+    for (const apiKey of candidateKeys) {
+      // 1. Primary: unified Kie.ai Jobs API (Suno V6)
+      const unifiedResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${encodeURIComponent(taskId)}`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
       });
+      const unifiedJson = unifiedResp.ok ? await unifiedResp.json().catch(() => null) : null;
 
-      if (!statusResponse.ok) {
-        const errorText = await statusResponse.text();
-        console.error('Kie.ai API error:', errorText);
-        throw new Error(`Kie.ai API error: ${statusResponse.status} ${errorText}`);
+      if (unifiedResp.ok && unifiedJson?.code === 200 && unifiedJson?.data) {
+        statusResult = unifiedJson;
+        break;
       }
 
-      statusResult = await statusResponse.json();
+      // 2. Legacy fallback for tasks created via old /api/v1/generate endpoint
+      const legacyResp = await fetch(`https://api.kie.ai/api/v1/generate/record-info?taskId=${encodeURIComponent(taskId)}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      const legacyJson = legacyResp.ok ? await legacyResp.json().catch(() => null) : null;
+
+      if (legacyResp.ok && legacyJson?.code === 200 && legacyJson?.data) {
+        statusResult = legacyJson;
+        break;
+      }
+
+      lastError = unifiedJson?.msg || legacyJson?.msg || `Kie.ai status HTTP ${unifiedResp.status}/${legacyResp.status}`;
     }
 
-    console.log('Status result:', JSON.stringify(statusResult, null, 2));
-
-    if (statusResult.code !== 200) {
-      console.error('API returned error code:', statusResult.code, statusResult.msg);
-      throw new Error(statusResult.msg || 'Failed to check task status');
+    if (!statusResult) {
+      console.error('Could not retrieve task status:', lastError);
+      return new Response(
+        JSON.stringify({
+          status: 'pending',
+          message: 'Очікуємо відповідь від сервера генерації...',
+          debugError: lastError,
+        }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     const taskData = statusResult.data;
@@ -134,6 +156,7 @@ Deno.serve(async (req) => {
 
     // Still processing
     if (
+      !rawState ||
       rawState === 'waiting' ||
       rawState === 'queuing' ||
       rawState === 'generating' ||
@@ -155,8 +178,7 @@ Deno.serve(async (req) => {
     // Failed
     if (
       rawState === 'fail' ||
-      rawState === 'create_task_failed' ||
-      rawState === 'generate_audio_failed' ||
+      rawState.includes('failed') ||
       rawState === 'callback_exception' ||
       rawState === 'sensitive_word_error'
     ) {
@@ -166,7 +188,17 @@ Deno.serve(async (req) => {
         taskData?.failReason ||
         `Generation failed with status: ${rawState}`;
       console.error('Task failed:', errorMessage);
-      throw new Error(errorMessage);
+      return new Response(
+        JSON.stringify({
+          status: 'failed',
+          success: false,
+          error: errorMessage,
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
     }
 
     // Completed
@@ -203,17 +235,27 @@ Deno.serve(async (req) => {
     }
 
     console.warn('Unexpected task state:', rawState, 'Full taskData:', taskData);
-    throw new Error(`Unexpected task status: ${rawState}`);
+    return new Response(
+      JSON.stringify({
+        status: 'pending',
+        message: `Статус: ${rawState}`,
+      }),
+      {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
 
   } catch (error) {
     console.error('Error checking music status:', error);
     return new Response(
       JSON.stringify({
+        status: 'failed',
         success: false,
         error: error instanceof Error ? error.message : 'Unknown error occurred',
       }),
       {
-        status: 500,
+        status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       }
     );
