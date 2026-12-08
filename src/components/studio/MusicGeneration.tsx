@@ -30,6 +30,7 @@ interface MusicGenerationProps {
   onContinueWithoutSong?: () => void;
   onBackToLyrics?: () => void;
   recommendedStyles?: MusicStyle[];
+  maxDuration?: number;
 }
 
 export const MusicGeneration: React.FC<MusicGenerationProps> = ({
@@ -38,7 +39,8 @@ export const MusicGeneration: React.FC<MusicGenerationProps> = ({
   onRequestSpecialist,
   onContinueWithoutSong,
   onBackToLyrics,
-  recommendedStyles
+  recommendedStyles,
+  maxDuration
 }) => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [variants, setVariants] = useState<MusicVariant[]>([]);
@@ -46,7 +48,7 @@ export const MusicGeneration: React.FC<MusicGenerationProps> = ({
   const [generationAttempt, setGenerationAttempt] = useState(0);
   const [isTestMode, setIsTestMode] = useState(false);
   const [generationMethod, setGenerationMethod] = useState<'elevenlabs' | 'suno'>('suno');
-  const [sunoModel, setSunoModel] = useState<'V3_5' | 'V4' | 'V4_5' | 'V4_5PLUS' | 'V5' | 'V5_5'>('V5_5');
+  const [sunoModel, setSunoModel] = useState<'V6' | 'V6_MINI' | 'V6_WILD'>('V6');
   const [analyzedParams, setAnalyzedParams] = useState<any>(null);
   const [pendingTaskId, setPendingTaskId] = useState<string | null>(null);
   const [isCheckingStatus, setIsCheckingStatus] = useState(false);
@@ -137,7 +139,8 @@ export const MusicGeneration: React.FC<MusicGenerationProps> = ({
       // Prepare request body with analyzed parameters
       const requestBody: any = {
         lyrics: lyrics,
-        model: generationMethod === 'suno' ? sunoModel : undefined
+        model: generationMethod === 'suno' ? sunoModel : undefined,
+        duration: generationMethod === 'suno' && maxDuration ? maxDuration : undefined
       };
 
       // Add analyzed parameters if available
@@ -344,17 +347,14 @@ export const MusicGeneration: React.FC<MusicGenerationProps> = ({
             {generationMethod === 'suno' && (
               <div className="space-y-2">
                 <Label>Suno Model</Label>
-                <Select value={sunoModel} onValueChange={(value: 'V3_5' | 'V4' | 'V4_5' | 'V4_5PLUS' | 'V5' | 'V5_5') => setSunoModel(value)}>
+                <Select value={sunoModel} onValueChange={(value: 'V6' | 'V6_MINI' | 'V6_WILD') => setSunoModel(value)}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="V5_5">V5.5 - Найновіша модель (Рекомендовано)</SelectItem>
-                    <SelectItem value="V5">V5 - Попередня версія</SelectItem>
-                    <SelectItem value="V4_5PLUS">V4.5 PLUS - Багате звучання (макс 8 хв)</SelectItem>
-                    <SelectItem value="V4_5">V4.5 - Швидша генерація (макс 8 хв)</SelectItem>
-                    <SelectItem value="V4">V4 - Покращений вокал (макс 4 хв)</SelectItem>
-                    <SelectItem value="V3_5">V3.5 - Краща структура пісні (макс 4 хв)</SelectItem>
+                    <SelectItem value="V6">V6 - Флагманська модель (Рекомендовано)</SelectItem>
+                    <SelectItem value="V6_MINI">V6 Mini - Швидша та легша генерація</SelectItem>
+                    <SelectItem value="V6_WILD">V6 Wild - Креативне експериментальне звучання</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -367,6 +367,9 @@ export const MusicGeneration: React.FC<MusicGenerationProps> = ({
                 <div className="text-xs space-y-1 font-mono bg-background/50 p-3 rounded-md">
                   <div><span className="text-muted-foreground">Стиль:</span> <span className="font-semibold">{analyzedParams.style || 'auto'}</span></div>
                   <div><span className="text-muted-foreground">Назва:</span> <span className="font-semibold">{analyzedParams.title || 'auto'}</span></div>
+                  {maxDuration && (
+                    <div><span className="text-muted-foreground">Макс. тривалість:</span> <span className="font-semibold">{maxDuration} сек</span></div>
+                  )}
                   {analyzedParams.vocalGender && (
                     <div><span className="text-muted-foreground">Вокал:</span> <span className="font-semibold">{analyzedParams.vocalGender}</span></div>
                   )}

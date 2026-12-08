@@ -477,6 +477,7 @@ const StudioPhysical = () => {
             onContinueWithoutSong={handleContinueWithoutSong}
             onBackToLyrics={handleBackToLyrics}
             recommendedStyles={recommendedStyles}
+            maxDuration={120}
           />
         );
       case 3:

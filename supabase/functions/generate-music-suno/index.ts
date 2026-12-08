@@ -1,21 +1,22 @@
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
-
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+type SunoModel = 'V6' | 'V6_MINI' | 'V6_WILD';
 
 interface MusicGenerationRequest {
   lyrics: string;
   style?: string;
   title?: string;
   userFeedback?: string;
-  model?: 'V3_5' | 'V4' | 'V4_5' | 'V4_5PLUS' | 'V5' | 'V5_5';
-  vocalGender?: 'm' | 'f';
+  model?: SunoModel | string;
+  duration?: number; // Target length in seconds (10-360, e.g. 120 for physical sound cards)
+  vocalGender?: 'm' | 'f' | 'male' | 'female';
   styleWeight?: number;
   weirdnessConstraint?: number;
   audioWeight?: number;
-  negativeTags?: string;
+  negativeTags?: string | string[];
 }
 
 interface MusicVariant {
@@ -27,49 +28,122 @@ interface MusicVariant {
   style: string;
 }
 
-serve(async (req) => {
+function normalizeSunoModel(model?: string): SunoModel {
+  if (model === 'V6_MINI' || model === 'V6_WILD' || model === 'V6') {
+    return model;
+  }
+  return 'V6';
+}
+
+function normalizeVocalGender(gender?: string): 'm' | 'f' | undefined {
+  if (!gender) return undefined;
+  const g = gender.toLowerCase().trim();
+  if (g === 'm' || g === 'male') return 'm';
+  if (g === 'f' || g === 'female') return 'f';
+  return undefined;
+}
+
+function extractTracksFromRecordInfo(taskData: any, fallbackTitle: string, fallbackStyle: string): MusicVariant[] {
+  let parsed: any = null;
+  if (taskData?.resultJson) {
+    if (typeof taskData.resultJson === 'string') {
+      try {
+        parsed = JSON.parse(taskData.resultJson);
+      } catch (e) {
+        console.warn('Failed to parse resultJson:', e);
+      }
+    } else if (typeof taskData.resultJson === 'object') {
+      parsed = taskData.resultJson;
+    }
+  }
+
+  const candidateArrays = [
+    parsed?.resultObject?.data,
+    parsed?.resultObject?.sunoData,
+    Array.isArray(parsed?.resultObject) ? parsed.resultObject : null,
+    parsed?.sunoData,
+    parsed?.data,
+    Array.isArray(parsed) ? parsed : null,
+    taskData?.response?.sunoData,
+    taskData?.response?.data,
+  ];
+
+  for (const arr of candidateArrays) {
+    if (Array.isArray(arr) && arr.length > 0 && typeof arr[0] === 'object') {
+      const variants: MusicVariant[] = arr
+        .map((track: any, index: number) => ({
+          id: track.id || `variant-${index + 1}`,
+          title: track.title || `${fallbackTitle} (${index + 1})`,
+          description: `Style: ${track.tags || track.style || fallbackStyle}`,
+          audioUrl: track.audio_url || track.audioUrl || track.stream_audio_url || track.streamAudioUrl || '',
+          duration: Number(track.duration) || 0,
+          style: track.tags || track.style || fallbackStyle,
+        }))
+        .filter((v: MusicVariant) => !!v.audioUrl);
+
+      if (variants.length > 0) return variants;
+    }
+  }
+
+  // Fallback: resultUrls string array
+  const resultUrls = parsed?.resultUrls;
+  if (Array.isArray(resultUrls) && resultUrls.length > 0) {
+    return resultUrls
+      .filter((u: any) => typeof u === 'string' && u.length > 0)
+      .map((url: string, index: number) => ({
+        id: `variant-${index + 1}`,
+        title: `${fallbackTitle} (${index + 1})`,
+        description: `Style: ${fallbackStyle}`,
+        audioUrl: url,
+        duration: 0,
+        style: fallbackStyle,
+      }));
+  }
+
+  return [];
+}
+
+Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { 
-      lyrics, 
+    const {
+      lyrics,
       style,
-      title, 
-      userFeedback, 
-      model = 'V5_5',
+      title,
+      userFeedback,
+      model = 'V6',
+      duration,
       vocalGender,
       styleWeight,
       weirdnessConstraint,
       audioWeight,
-      negativeTags
+      negativeTags,
     }: MusicGenerationRequest = await req.json();
-    const SUNO_API_KEY = Deno.env.get('SUNO_API_KEY');
 
-    if (!SUNO_API_KEY) {
-      throw new Error('SUNO_API_KEY is not configured');
+    const apiKey = Deno.env.get('SUNO_API_KEY') || Deno.env.get('KIE_API_KEY');
+    if (!apiKey) {
+      throw new Error('SUNO_API_KEY / KIE_API_KEY is not configured');
     }
 
-    console.log('Starting Suno music generation with lyrics:', lyrics.substring(0, 100) + '...');
-    console.log('Model:', model, 'Style:', style || 'auto-detect');
-    if (vocalGender) console.log('Vocal Gender:', vocalGender);
-    if (styleWeight !== undefined) console.log('Style Weight:', styleWeight);
-    if (weirdnessConstraint !== undefined) console.log('Weirdness Constraint:', weirdnessConstraint);
-    if (audioWeight !== undefined) console.log('Audio Weight:', audioWeight);
-    if (negativeTags) console.log('Negative Tags:', negativeTags);
+    const sunoModel = normalizeSunoModel(model);
+    const normalizedGender = normalizeVocalGender(vocalGender);
+    const normalizedNegativeTags = Array.isArray(negativeTags)
+      ? negativeTags.filter(Boolean).join(', ')
+      : negativeTags;
+
+    console.log('Starting Suno V6 music generation with lyrics:', lyrics.substring(0, 100) + '...');
+    console.log('Model:', sunoModel, 'Style:', style || 'auto-detect', 'Duration:', duration || 'auto');
 
     // Analyze lyrics for style and language
     const analysis = analyzeLyrics(lyrics);
-    const detectedLanguage = analysis.language;
-    
-    console.log('Detected language:', detectedLanguage);
+    console.log('Detected language:', analysis.language);
 
-    // Generate music prompt
-    const prompt = userFeedback || `${lyrics}`;
+    const songLyrics = (userFeedback || lyrics || '').slice(0, 5000);
     const musicStyle = style || generateStyleFromAnalysis(analysis);
-
-    console.log('Generated style:', musicStyle);
+    const songTitle = (title || extractTitle(lyrics) || 'Generated Song').slice(0, 80);
 
     // Validate optional parameters (expecting 0-100 range from AI analysis)
     if (styleWeight !== undefined && (styleWeight < 0 || styleWeight > 100)) {
@@ -82,30 +156,37 @@ serve(async (req) => {
       throw new Error('audioWeight must be between 0 and 100');
     }
 
-    // Step 1: Generate music via Suno API
-    const requestBody: any = {
-      prompt: prompt,
-      customMode: true,
+    // Build unified Kie.ai Suno V6 createTask input
+    const input: Record<string, unknown> = {
+      model: sunoModel,
+      custom_mode: true,
       instrumental: false,
-      model: model,
+      title: songTitle,
+      lyrics: songLyrics,
       style: musicStyle,
-      title: title || extractTitle(lyrics) || 'Generated Song',
-      callBackUrl: 'https://api.kie.ai/placeholder-callback', // Required by Suno API
     };
 
-    // Add optional parameters if provided (convert 0-100 to 0-1 range for Suno)
-    if (vocalGender) requestBody.vocalGender = vocalGender;
-    if (styleWeight !== undefined) requestBody.styleWeight = Math.round(styleWeight) / 100;
-    if (weirdnessConstraint !== undefined) requestBody.weirdnessConstraint = Math.round(weirdnessConstraint) / 100;
-    if (audioWeight !== undefined) requestBody.audioWeight = Math.round(audioWeight) / 100;
-    if (negativeTags) requestBody.negativeTags = negativeTags;
+    if (duration !== undefined && Number.isFinite(Number(duration))) {
+      input.duration = Math.max(10, Math.min(360, Math.round(Number(duration))));
+    }
+    if (normalizedGender) input.vocal_gender = normalizedGender;
+    if (styleWeight !== undefined) input.style_weight = Math.round(styleWeight) / 100;
+    if (weirdnessConstraint !== undefined) input.weirdness_constraint = Math.round(weirdnessConstraint) / 100;
+    if (audioWeight !== undefined) input.audio_weight = Math.round(audioWeight) / 100;
+    if (normalizedNegativeTags) input.negative_tags = normalizedNegativeTags;
 
-    console.log('Suno API request body:', JSON.stringify(requestBody, null, 2));
+    const requestBody = {
+      model: 'ai-music-api/generate',
+      input,
+    };
 
-    const generateResponse = await fetch('https://api.kie.ai/api/v1/generate', {
+    console.log('Kie.ai Suno V6 createTask request:', JSON.stringify(requestBody, null, 2));
+
+    // Step 1: Create music task via unified Kie.ai Jobs API
+    const generateResponse = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${SUNO_API_KEY}`,
+        'Authorization': `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(requestBody),
@@ -113,31 +194,30 @@ serve(async (req) => {
 
     if (!generateResponse.ok) {
       const errorText = await generateResponse.text();
-      console.error('Suno generate error:', errorText);
+      console.error('Kie.ai Suno createTask error:', errorText);
       throw new Error(`Suno generation failed: ${errorText}`);
     }
 
     const generateResult = await generateResponse.json();
-    
-    if (generateResult.code !== 200) {
+    if (generateResult.code !== 200 || !generateResult.data?.taskId) {
       throw new Error(`Suno error: ${generateResult.msg || 'Unknown error'}`);
     }
 
     const taskId = generateResult.data.taskId;
-    console.log('Suno task created:', taskId);
+    console.log('Suno V6 task created:', taskId);
 
-    // Step 2: Poll for completion (limited to 50 seconds to avoid Edge Function timeout)
-    const maxAttempts = 10; // 50 seconds max (5s intervals)
+    // Step 2: Poll for completion (up to 45 seconds before handing off taskId to client polling)
+    const maxAttempts = 9;
     let attempts = 0;
-    let taskResult = null;
+    let variants: MusicVariant[] = [];
 
     while (attempts < maxAttempts) {
-      await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5 seconds
-      
-      const statusResponse = await fetch(`https://api.kie.ai/api/v1/generate/record-info?taskId=${taskId}`, {
+      await new Promise(resolve => setTimeout(resolve, 5000));
+
+      const statusResponse = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${SUNO_API_KEY}`,
+          'Authorization': `Bearer ${apiKey}`,
         },
       });
 
@@ -148,71 +228,49 @@ serve(async (req) => {
       }
 
       const statusResult = await statusResponse.json();
-      
       if (statusResult.code !== 200) {
         console.error('Status error:', statusResult.msg);
         attempts++;
         continue;
       }
 
-      const status = statusResult.data.status;
-      console.log(`Task status (attempt ${attempts + 1}):`, status);
+      const taskData = statusResult.data;
+      const state = (taskData?.state || taskData?.status || '').toLowerCase();
+      console.log(`Task state (attempt ${attempts + 1}):`, state);
 
-      if (status === 'SUCCESS' || status === 'FIRST_SUCCESS') {
-        taskResult = statusResult.data;
-        break;
-      } else if (status === 'CREATE_TASK_FAILED' || status === 'GENERATE_AUDIO_FAILED' || 
-                 status === 'SENSITIVE_WORD_ERROR') {
-        throw new Error(statusResult.data.errorMessage || `Generation failed with status: ${status}`);
+      if (state === 'success' || state === 'first_success') {
+        variants = extractTracksFromRecordInfo(taskData, songTitle, musicStyle);
+        if (variants.length > 0) {
+          break;
+        }
+      } else if (state === 'fail' || state.includes('failed') || state.includes('error')) {
+        throw new Error(taskData?.failMsg || taskData?.errorMessage || `Generation failed with state: ${state}`);
       }
 
       attempts++;
     }
 
-    if (!taskResult) {
+    if (variants.length === 0) {
       return new Response(
-        JSON.stringify({ 
-          error: 'Music generation is taking longer than expected. The task is still processing. Please wait 1-2 minutes and try regenerating.',
-          taskId: taskId,
-          status: 'pending'
+        JSON.stringify({
+          error: 'Music generation is still processing. Continuing status check...',
+          taskId,
+          status: 'pending',
         }),
-        { 
-          status: 202, // Accepted but not completed
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        {
+          status: 202,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         }
       );
     }
 
-    // Step 3: Format response
-    const sunoData = taskResult.response.sunoData || [];
-    
-    if (sunoData.length === 0) {
-      throw new Error('No music tracks were generated');
-    }
-
-    console.log('Full taskResult.response:', JSON.stringify(taskResult.response, null, 2));
-    console.log('sunoData array:', JSON.stringify(sunoData, null, 2));
-
-    const variants: MusicVariant[] = sunoData.map((track: any, index: number) => {
-      const variant = {
-        id: track.id,
-        title: track.title || `Generated Song ${index + 1}`,
-        description: `Style: ${track.tags || musicStyle}`,
-        audioUrl: track.audioUrl,
-        duration: track.duration || 0,
-        style: track.tags || musicStyle,
-      };
-      console.log(`Variant ${index}:`, JSON.stringify(variant, null, 2));
-      return variant;
-    });
-
-    console.log(`Successfully generated ${variants.length} Suno music variant(s)`);
+    console.log(`Successfully generated ${variants.length} Suno V6 music variant(s)`);
 
     return new Response(
       JSON.stringify({
         success: true,
-        variants: variants,
-        taskId: taskId,
+        variants,
+        taskId,
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

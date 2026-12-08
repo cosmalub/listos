@@ -1,6 +1,3 @@
-import "https://deno.land/x/xhr@0.1.0/mod.ts";
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -15,7 +12,66 @@ interface MusicVariant {
   style: string;
 }
 
-serve(async (req) => {
+function extractVariants(taskData: any): MusicVariant[] {
+  let parsed: any = null;
+  if (taskData?.resultJson) {
+    if (typeof taskData.resultJson === 'string') {
+      try {
+        parsed = JSON.parse(taskData.resultJson);
+      } catch (e) {
+        console.warn('Failed to parse resultJson:', e);
+      }
+    } else if (typeof taskData.resultJson === 'object') {
+      parsed = taskData.resultJson;
+    }
+  }
+
+  const candidateArrays = [
+    parsed?.resultObject?.data,
+    parsed?.resultObject?.sunoData,
+    Array.isArray(parsed?.resultObject) ? parsed.resultObject : null,
+    parsed?.sunoData,
+    parsed?.data,
+    Array.isArray(parsed) ? parsed : null,
+    taskData?.response?.sunoData,
+    taskData?.response?.data,
+  ];
+
+  for (const arr of candidateArrays) {
+    if (Array.isArray(arr) && arr.length > 0 && typeof arr[0] === 'object') {
+      const variants: MusicVariant[] = arr
+        .map((item: any, index: number) => ({
+          id: item.id || `variant-${index + 1}`,
+          title: item.title || `Варіант ${index + 1}`,
+          description: item.tags || item.style || '',
+          audioUrl: item.audio_url || item.audioUrl || item.stream_audio_url || item.streamAudioUrl || '',
+          duration: Number(item.duration) || 0,
+          style: item.tags || item.style || '',
+        }))
+        .filter((v: MusicVariant) => !!v.audioUrl);
+
+      if (variants.length > 0) return variants;
+    }
+  }
+
+  const resultUrls = parsed?.resultUrls;
+  if (Array.isArray(resultUrls) && resultUrls.length > 0) {
+    return resultUrls
+      .filter((u: any) => typeof u === 'string' && u.length > 0)
+      .map((url: string, index: number) => ({
+        id: `variant-${index + 1}`,
+        title: `Варіант ${index + 1}`,
+        description: '',
+        audioUrl: url,
+        duration: 0,
+        style: '',
+      }));
+  }
+
+  return [];
+}
+
+Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -27,29 +83,44 @@ serve(async (req) => {
       throw new Error('Task ID is required');
     }
 
-    const sunoApiKey = Deno.env.get('SUNO_API_KEY');
-    if (!sunoApiKey) {
-      throw new Error('SUNO_API_KEY is not configured');
+    const apiKey = Deno.env.get('SUNO_API_KEY') || Deno.env.get('KIE_API_KEY');
+    if (!apiKey) {
+      throw new Error('SUNO_API_KEY / KIE_API_KEY is not configured');
     }
 
-    console.log('Checking status for task:', taskId);
+    console.log('Checking Suno status for task:', taskId);
 
-    // Check task status using Kie.ai API
-    const statusResponse = await fetch(`https://api.kie.ai/api/v1/generate/record-info?taskId=${taskId}`, {
+    // 1. Primary: unified Kie.ai Jobs API (Suno V6)
+    let statusResponse = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
       method: 'GET',
       headers: {
-        'Authorization': `Bearer ${sunoApiKey}`,
+        'Authorization': `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
     });
 
-    if (!statusResponse.ok) {
-      const errorText = await statusResponse.text();
-      console.error('Kie.ai API error:', errorText);
-      throw new Error(`Kie.ai API error: ${statusResponse.status} ${errorText}`);
+    let statusResult = statusResponse.ok ? await statusResponse.json() : null;
+
+    // 2. Legacy fallback for tasks created via old /api/v1/generate endpoint
+    if (!statusResponse.ok || statusResult?.code !== 200) {
+      console.log('Unified recordInfo returned non-200, trying legacy generate/record-info...');
+      statusResponse = await fetch(`https://api.kie.ai/api/v1/generate/record-info?taskId=${taskId}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!statusResponse.ok) {
+        const errorText = await statusResponse.text();
+        console.error('Kie.ai API error:', errorText);
+        throw new Error(`Kie.ai API error: ${statusResponse.status} ${errorText}`);
+      }
+
+      statusResult = await statusResponse.json();
     }
 
-    const statusResult = await statusResponse.json();
     console.log('Status result:', JSON.stringify(statusResult, null, 2));
 
     if (statusResult.code !== 200) {
@@ -58,90 +129,92 @@ serve(async (req) => {
     }
 
     const taskData = statusResult.data;
-    const taskStatus = taskData?.status;
-    console.log('Task status:', taskStatus);
+    const rawState = (taskData?.state || taskData?.status || '').toLowerCase();
+    console.log('Task state:', rawState);
 
-    // If still pending, return pending status
-    if (taskStatus === 'PENDING') {
+    // Still processing
+    if (
+      rawState === 'waiting' ||
+      rawState === 'queuing' ||
+      rawState === 'generating' ||
+      rawState === 'pending' ||
+      rawState === 'text_success'
+    ) {
       return new Response(
-        JSON.stringify({ 
+        JSON.stringify({
           status: 'pending',
-          message: 'Музика ще генерується, спробуйте через 10 секунд'
+          message: 'Музика ще генерується, спробуйте через 10 секунд',
         }),
-        { 
+        {
           status: 200,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         }
       );
     }
 
-    // If failed, return error with proper error message field
-    if (taskStatus === 'CREATE_TASK_FAILED' || taskStatus === 'GENERATE_AUDIO_FAILED' || 
-        taskStatus === 'CALLBACK_EXCEPTION' || taskStatus === 'SENSITIVE_WORD_ERROR') {
-      const errorMessage = taskData?.errorMessage || taskData?.failReason || `Generation failed with status: ${taskStatus}`;
+    // Failed
+    if (
+      rawState === 'fail' ||
+      rawState === 'create_task_failed' ||
+      rawState === 'generate_audio_failed' ||
+      rawState === 'callback_exception' ||
+      rawState === 'sensitive_word_error'
+    ) {
+      const errorMessage =
+        taskData?.failMsg ||
+        taskData?.errorMessage ||
+        taskData?.failReason ||
+        `Generation failed with status: ${rawState}`;
       console.error('Task failed:', errorMessage);
       throw new Error(errorMessage);
     }
 
-    // If completed or first success, check if response exists
-    if (taskStatus === 'SUCCESS' || taskStatus === 'FIRST_SUCCESS') {
-      const responseData = taskData?.response;
-      
-      // Check if response and sunoData exist
-      if (!responseData || !responseData.sunoData || !Array.isArray(responseData.sunoData)) {
-        console.warn('Response or sunoData missing, task may still be processing');
+    // Completed
+    if (rawState === 'success' || rawState === 'first_success') {
+      const variants = extractVariants(taskData);
+
+      if (variants.length === 0) {
+        console.warn('Tracks not ready yet in completed payload, waiting...');
         return new Response(
-          JSON.stringify({ 
+          JSON.stringify({
             status: 'pending',
-            message: 'Дані ще обробляються'
+            message: 'Дані ще обробляються',
           }),
-          { 
+          {
             status: 200,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           }
         );
       }
-      
-      const sunoData = responseData.sunoData;
-      
-      const variants: MusicVariant[] = sunoData.map((item: any, index: number) => ({
-        id: item.id || `variant-${index}`,
-        title: item.title || `Варіант ${index + 1}`,
-        description: item.tags || item.style || '',
-        audioUrl: item.audioUrl,
-        duration: item.duration || 0,
-        style: item.tags || item.style || '',
-      }));
 
       console.log('Music generation completed:', variants.length, 'variants');
 
       return new Response(
-        JSON.stringify({ 
+        JSON.stringify({
           status: 'completed',
-          success: true, 
-          variants 
+          success: true,
+          variants,
         }),
-        { 
+        {
           status: 200,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         }
       );
     }
 
-    // Unknown status
-    console.warn('Unexpected task status:', taskStatus, 'Full taskData:', taskData);
-    throw new Error(`Unexpected task status: ${taskStatus}`);
+    console.warn('Unexpected task state:', rawState, 'Full taskData:', taskData);
+    throw new Error(`Unexpected task status: ${rawState}`);
 
   } catch (error) {
     console.error('Error checking music status:', error);
     return new Response(
-      JSON.stringify({ 
+      JSON.stringify({
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error occurred'
+        error: error instanceof Error ? error.message : 'Unknown error occurred',
       }),
-      { 
+      {
         status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       }
     );
   }
