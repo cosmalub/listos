@@ -354,8 +354,14 @@ export const MusicVariantCard: React.FC<MusicVariantCardProps> = ({
               <span>{realDuration > 0 ? formatTime(realDuration) : '--:--'}</span>
             </div>
             <div
-              className="py-2.5 touch-none select-none"
+              className="touch-none select-none"
               onClick={(e) => e.stopPropagation()}
+              onPointerCancel={() => {
+                isSeekingRef.current = false;
+              }}
+              onTouchCancel={() => {
+                isSeekingRef.current = false;
+              }}
             >
               <Slider
                 value={[Math.min(currentTime, realDuration || 0)]}
@@ -366,7 +372,7 @@ export const MusicVariantCard: React.FC<MusicVariantCardProps> = ({
                 onValueChange={handleSliderChange}
                 onValueCommit={handleSliderCommit}
                 aria-label="Перемотка пісні"
-                className="cursor-pointer"
+                className="cursor-pointer py-3"
               />
             </div>
           </div>
