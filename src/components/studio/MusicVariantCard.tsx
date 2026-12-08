@@ -1,8 +1,8 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Play, Pause, Download, Clock } from 'lucide-react';
+import { Slider } from '@/components/ui/slider';
+import { Play, Pause, RotateCcw, RotateCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface MusicVariant {
@@ -20,111 +20,221 @@ interface MusicVariantCardProps {
   onSelect: () => void;
 }
 
+const WAVEFORM_HEIGHTS = [12, 22, 16, 26, 20, 28, 14, 18];
+const PLAY_EVENT_NAME = 'listos-music-variant-play';
+
 export const MusicVariantCard: React.FC<MusicVariantCardProps> = ({
   variant,
   isSelected,
   onSelect
 }) => {
+  const audioRef = React.useRef<HTMLAudioElement | null>(null);
+  const isSeekingRef = React.useRef(false);
+  const seekReleaseTimerRef = React.useRef<number | null>(null);
+  const pendingSeekRef = React.useRef<number | null>(null);
+
+  const initialDuration =
+    variant.duration && Number.isFinite(variant.duration) && variant.duration > 0
+      ? variant.duration
+      : 0;
+
   const [isPlaying, setIsPlaying] = React.useState(false);
-  const [audio, setAudio] = React.useState<HTMLAudioElement | null>(null);
   const [currentTime, setCurrentTime] = React.useState(0);
-  const [realDuration, setRealDuration] = React.useState(0);
-  const [progress, setProgress] = React.useState(0);
+  const [realDuration, setRealDuration] = React.useState(initialDuration);
 
+  // Sync fallback duration when variant changes
   React.useEffect(() => {
-    if (variant.audioUrl) {
-      console.log('🎵 Setting up audio for variant:', variant.title);
-      console.log('🎵 Audio URL:', variant.audioUrl.substring(0, 100) + '...');
+    setIsPlaying(false);
+    setCurrentTime(0);
+    pendingSeekRef.current = null;
+    isSeekingRef.current = false;
+    setRealDuration(
+      variant.duration && Number.isFinite(variant.duration) && variant.duration > 0
+        ? variant.duration
+        : 0
+    );
+  }, [variant.id, variant.audioUrl, variant.duration]);
 
-      const audioElement = new Audio(variant.audioUrl);
-
-      const handleEnded = () => {
-        console.log('🎵 Audio ended');
+  // Pause this card if another variant starts playing
+  React.useEffect(() => {
+    const handleOtherPlay = (e: Event) => {
+      const customEvent = e as CustomEvent<string>;
+      if (customEvent.detail !== variant.id && audioRef.current && !audioRef.current.paused) {
+        audioRef.current.pause();
         setIsPlaying(false);
-        setProgress(0);
-        setCurrentTime(0);
-      };
+      }
+    };
 
-      const handleError = (e: any) => {
-        console.error('🎵 Audio playback error:', e);
-        console.error('🎵 Audio error details:', audioElement.error);
-        setIsPlaying(false);
-      };
+    window.addEventListener(PLAY_EVENT_NAME, handleOtherPlay);
+    return () => {
+      window.removeEventListener(PLAY_EVENT_NAME, handleOtherPlay);
+    };
+  }, [variant.id]);
 
-      const handleLoadedMetadata = () => {
-        console.log('🎵 Audio metadata loaded - Duration:', audioElement.duration);
-        setRealDuration(audioElement.duration);
-      };
+  // Cleanup timer and pause on unmount
+  React.useEffect(() => {
+    return () => {
+      if (seekReleaseTimerRef.current !== null) {
+        window.clearTimeout(seekReleaseTimerRef.current);
+      }
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+    };
+  }, []);
 
-      const handleTimeUpdate = () => {
-        const current = audioElement.currentTime;
-        const duration = audioElement.duration;
-        setCurrentTime(current);
-        if (duration > 0) {
-          setProgress((current / duration) * 100);
-        }
-      };
-
-      const handleCanPlay = () => {
-        console.log('🎵 Audio can play - Duration:', audioElement.duration);
-      };
-
-      audioElement.addEventListener('ended', handleEnded);
-      audioElement.addEventListener('error', handleError);
-      audioElement.addEventListener('loadedmetadata', handleLoadedMetadata);
-      audioElement.addEventListener('timeupdate', handleTimeUpdate);
-      audioElement.addEventListener('canplay', handleCanPlay);
-
-      setAudio(audioElement);
-
-      return () => {
-        audioElement.pause();
-        audioElement.removeEventListener('ended', handleEnded);
-        audioElement.removeEventListener('error', handleError);
-        audioElement.removeEventListener('loadedmetadata', handleLoadedMetadata);
-        audioElement.removeEventListener('timeupdate', handleTimeUpdate);
-        audioElement.removeEventListener('canplay', handleCanPlay);
-      };
+  const syncDurationFromAudio = (el: HTMLAudioElement) => {
+    if (Number.isFinite(el.duration) && el.duration > 0) {
+      setRealDuration(el.duration);
     }
-  }, [variant.audioUrl]);
+  };
 
-  const handlePlayPause = () => {
-    if (!audio || !variant.audioUrl) {
-      console.log('🎵 Audio not available for playback');
+  const applyPendingSeek = (el: HTMLAudioElement) => {
+    if (pendingSeekRef.current === null) return;
+    if (el.readyState < 1) return;
+
+    const maxDur =
+      Number.isFinite(el.duration) && el.duration > 0 ? el.duration : realDuration;
+    const clamped = Math.max(0, maxDur > 0 ? Math.min(pendingSeekRef.current, maxDur) : pendingSeekRef.current);
+
+    try {
+      el.currentTime = clamped;
+      setCurrentTime(clamped);
+      pendingSeekRef.current = null;
+    } catch (err) {
+      console.warn('🎵 Deferred seek failed, will retry on canplay:', err);
+    }
+  };
+
+  const handleLoadedMetadata = (e: React.SyntheticEvent<HTMLAudioElement>) => {
+    const el = e.currentTarget;
+    syncDurationFromAudio(el);
+    applyPendingSeek(el);
+  };
+
+  const handleDurationChange = (e: React.SyntheticEvent<HTMLAudioElement>) => {
+    syncDurationFromAudio(e.currentTarget);
+  };
+
+  const handleCanPlay = (e: React.SyntheticEvent<HTMLAudioElement>) => {
+    const el = e.currentTarget;
+    syncDurationFromAudio(el);
+    applyPendingSeek(el);
+  };
+
+  const handleTimeUpdate = (e: React.SyntheticEvent<HTMLAudioElement>) => {
+    const el = e.currentTarget;
+    syncDurationFromAudio(el);
+    if (!isSeekingRef.current && pendingSeekRef.current === null) {
+      setCurrentTime(el.currentTime);
+    }
+  };
+
+  const handleSeeked = () => {
+    if (seekReleaseTimerRef.current !== null) {
+      window.clearTimeout(seekReleaseTimerRef.current);
+      seekReleaseTimerRef.current = null;
+    }
+    isSeekingRef.current = false;
+  };
+
+  const handleEnded = () => {
+    setIsPlaying(false);
+    setCurrentTime(0);
+    pendingSeekRef.current = null;
+  };
+
+  const handleError = (e: React.SyntheticEvent<HTMLAudioElement>) => {
+    console.error('🎵 Audio playback error:', e.currentTarget.error);
+    setIsPlaying(false);
+  };
+
+  const seekTo = (targetSeconds: number) => {
+    const el = audioRef.current;
+    const maxDur =
+      el && Number.isFinite(el.duration) && el.duration > 0 ? el.duration : realDuration;
+    const clamped = Math.max(0, maxDur > 0 ? Math.min(targetSeconds, maxDur) : targetSeconds);
+
+    setCurrentTime(clamped);
+
+    if (!el) return;
+
+    // On iOS Safari, setting currentTime before HAVE_METADATA is ignored.
+    // Queue pending seek and trigger load() so it applies as soon as metadata arrives.
+    if (el.readyState < 1) {
+      pendingSeekRef.current = clamped;
+      el.load();
+      isSeekingRef.current = false;
+      return;
+    }
+
+    try {
+      pendingSeekRef.current = null;
+      el.currentTime = clamped;
+    } catch (err) {
+      console.warn('🎵 Direct seek failed, queueing pending seek:', err);
+      pendingSeekRef.current = clamped;
+    }
+
+    if (seekReleaseTimerRef.current !== null) {
+      window.clearTimeout(seekReleaseTimerRef.current);
+    }
+    seekReleaseTimerRef.current = window.setTimeout(() => {
+      isSeekingRef.current = false;
+      seekReleaseTimerRef.current = null;
+    }, 350);
+  };
+
+  const handlePlayPause = async () => {
+    const el = audioRef.current;
+    if (!el || !variant.audioUrl) {
       return;
     }
 
     if (isPlaying) {
-      console.log('🎵 Pausing audio at:', audio.currentTime);
-      audio.pause();
+      el.pause();
       setIsPlaying(false);
-    } else {
-      console.log('🎵 Starting audio playback');
-      audio.play().catch(error => {
-        console.error('🎵 Failed to play audio:', error);
-        setIsPlaying(false);
-      });
+      return;
+    }
+
+    window.dispatchEvent(new CustomEvent(PLAY_EVENT_NAME, { detail: variant.id }));
+
+    try {
+      applyPendingSeek(el);
+      await el.play();
       setIsPlaying(true);
+      syncDurationFromAudio(el);
+      applyPendingSeek(el);
+    } catch (error) {
+      console.error('🎵 Failed to play audio:', error);
+      setIsPlaying(false);
     }
   };
 
+  const handleSliderChange = (values: number[]) => {
+    if (values.length === 0) return;
+    isSeekingRef.current = true;
+    setCurrentTime(values[0]);
+  };
+
+  const handleSliderCommit = (values: number[]) => {
+    if (values.length === 0) return;
+    seekTo(values[0]);
+  };
+
+  const handleSkip = (deltaSeconds: number) => {
+    isSeekingRef.current = true;
+    seekTo(currentTime + deltaSeconds);
+  };
+
   const formatTime = (seconds: number) => {
+    if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!audio || realDuration === 0) return;
-    e.stopPropagation();
-    const rect = e.currentTarget.getBoundingClientRect();
-    const clickX = e.clientX - rect.left;
-    const percentage = clickX / rect.width;
-    const newTime = percentage * realDuration;
-    audio.currentTime = newTime;
-    setCurrentTime(newTime);
-    setProgress(percentage * 100);
-  };
+  const canSeek = Boolean(variant.audioUrl) && realDuration > 0;
 
   return (
     <Card
@@ -146,60 +256,117 @@ export const MusicVariantCard: React.FC<MusicVariantCardProps> = ({
           {variant.description}
         </p>
 
-        {/* Audio Player Simulation */}
-        <div className="bg-secondary/20 rounded-lg p-3 space-y-3">
-          <div className="flex items-center justify-center">
+        {/* Native DOM audio element for reliable iOS Safari & Android playback/seeking */}
+        {variant.audioUrl && (
+          <audio
+            ref={audioRef}
+            src={variant.audioUrl}
+            preload="metadata"
+            onLoadedMetadata={handleLoadedMetadata}
+            onDurationChange={handleDurationChange}
+            onCanPlay={handleCanPlay}
+            onTimeUpdate={handleTimeUpdate}
+            onSeeked={handleSeeked}
+            onEnded={handleEnded}
+            onPause={() => setIsPlaying(false)}
+            onPlay={() => setIsPlaying(true)}
+            onError={handleError}
+          />
+        )}
+
+        {/* Audio Player */}
+        <div className="bg-secondary/20 rounded-lg p-3 sm:p-4 space-y-3">
+          {/* Transport Controls: -10s / Play-Pause / +10s */}
+          <div className="flex items-center justify-center gap-3">
             <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={!canSeek}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleSkip(-10);
+              }}
+              aria-label="Назад на 10 секунд"
+              className="h-9 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+            >
+              <RotateCcw className="h-3.5 w-3.5 mr-1" />
+              10с
+            </Button>
+
+            <Button
+              type="button"
               size="sm"
               variant="outline"
+              disabled={!variant.audioUrl}
               onClick={(e) => {
                 e.stopPropagation();
                 handlePlayPause();
               }}
-              className="h-8 w-8 p-0"
+              aria-label={isPlaying ? 'Пауза' : 'Відтворити'}
+              className="h-10 w-10 rounded-full p-0"
             >
               {isPlaying ? (
-                <Pause className="h-3 w-3" />
+                <Pause className="h-4 w-4" />
               ) : (
-                <Play className="h-3 w-3" />
+                <Play className="h-4 w-4 ml-0.5" />
               )}
+            </Button>
+
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={!canSeek}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleSkip(10);
+              }}
+              aria-label="Вперед на 10 секунд"
+              className="h-9 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+            >
+              10с
+              <RotateCw className="h-3.5 w-3.5 ml-1" />
             </Button>
           </div>
 
           {/* Waveform Visualization */}
           <div className="flex items-center justify-center space-x-1 h-8">
-            {Array.from({ length: 8 }).map((_, i) => (
+            {WAVEFORM_HEIGHTS.map((height, i) => (
               <div
                 key={i}
                 className={cn(
                   "bg-primary/40 rounded-full transition-all duration-300 w-1.5",
-                  isPlaying
-                    ? "animate-pulse"
-                    : ""
+                  isPlaying ? "animate-pulse bg-primary/70" : ""
                 )}
                 style={{
-                  height: isPlaying
-                    ? `${Math.random() * 20 + 8}px`
-                    : '8px',
+                  height: isPlaying ? `${height}px` : '8px',
                   animationDelay: `${i * 0.15}s`
                 }}
               />
             ))}
           </div>
 
-          {/* Time Display and Progress Bar */}
-          <div className="space-y-2">
-            <div className="flex justify-between text-xs text-muted-foreground">
+          {/* Time Display and Touch-Friendly Progress Slider */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
               <span>{formatTime(currentTime)}</span>
               <span>{realDuration > 0 ? formatTime(realDuration) : '--:--'}</span>
             </div>
             <div
-              className="w-full bg-secondary/40 rounded-full h-2 cursor-pointer hover:h-3 transition-all"
-              onClick={handleSeek}
+              className="py-2.5 touch-none select-none"
+              onClick={(e) => e.stopPropagation()}
             >
-              <div
-                className="bg-primary h-full rounded-full transition-all duration-100"
-                style={{ width: `${progress}%` }}
+              <Slider
+                value={[Math.min(currentTime, realDuration || 0)]}
+                min={0}
+                max={realDuration > 0 ? realDuration : 1}
+                step={0.5}
+                disabled={!canSeek}
+                onValueChange={handleSliderChange}
+                onValueCommit={handleSliderCommit}
+                aria-label="Перемотка пісні"
+                className="cursor-pointer"
               />
             </div>
           </div>
