@@ -103,6 +103,40 @@ function extractTracksFromRecordInfo(taskData: any, fallbackTitle: string, fallb
   return [];
 }
 
+function prepareLyricsForSuno(raw: string): { cleanedLyrics: string; extractedTitle: string | null } {
+  let text = (raw || '')
+    .replace(/```?LYRICS```?/gi, '')
+    .replace(/```/g, '')
+    .trim();
+
+  // If lyrics start with a standalone title line before the first [Section] tag,
+  // extract it as title and remove it so Suno never sings the title out loud.
+  let extractedTitle: string | null = null;
+  const firstTagIndex = text.search(/^\[[^\]]+\]/m);
+  if (firstTagIndex > 0) {
+    const beforeTag = text.slice(0, firstTagIndex).trim();
+    const beforeLines = beforeTag.split('\n').map(l => l.trim()).filter(Boolean);
+    if (beforeLines.length === 1 && beforeLines[0].length <= 80) {
+      extractedTitle = beforeLines[0].replace(/^#+\s*/, '').replace(/\*\*/g, '').trim();
+      text = text.slice(firstTagIndex).trim();
+    }
+  }
+
+  // Convert Ukrainian/Russian section headers into native Suno English metatags
+  // so Suno follows musical structure (chorus lift, bridge, outro) and never vocalizes tag names.
+  const cleanedLyrics = text
+    .replace(/\[\s*куплет\s*(\d*)\s*\]/gi, (_, num) => (num ? `[Verse ${num}]` : '[Verse]'))
+    .replace(/\[\s*(?:приспів|припев)\s*(\d*)\s*\]/gi, '[Chorus]')
+    .replace(/\[\s*(?:передприспів|предприпев|пре-?приспів|пре-?припев)\s*\]/gi, '[Pre-Chorus]')
+    .replace(/\[\s*(?:брідж|бридж|міст|перехід)\s*\]/gi, '[Bridge]')
+    .replace(/\[\s*(?:фінал|финал|аутро|кінцівка|концовка)\s*\]/gi, '[Outro]')
+    .replace(/\[\s*(?:інтро|интро|вступ)\s*\]/gi, '[Intro]')
+    .trim()
+    .slice(0, 5000);
+
+  return { cleanedLyrics, extractedTitle };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -141,9 +175,9 @@ Deno.serve(async (req) => {
     const analysis = analyzeLyrics(lyrics);
     console.log('Detected language:', analysis.language);
 
-    const songLyrics = (userFeedback || lyrics || '').slice(0, 5000);
+    const { cleanedLyrics: songLyrics, extractedTitle } = prepareLyricsForSuno(userFeedback || lyrics || '');
     const musicStyle = style || generateStyleFromAnalysis(analysis);
-    const songTitle = (title || extractTitle(lyrics) || 'Generated Song').slice(0, 80);
+    const songTitle = (title || extractedTitle || extractTitle(lyrics) || 'Generated Song').slice(0, 80);
 
     // Validate optional parameters (expecting 0-100 range from AI analysis)
     if (styleWeight !== undefined && (styleWeight < 0 || styleWeight > 100)) {
