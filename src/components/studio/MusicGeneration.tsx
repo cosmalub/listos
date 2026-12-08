@@ -56,6 +56,7 @@ export const MusicGeneration: React.FC<MusicGenerationProps> = ({
   const [feedbackText, setFeedbackText] = useState('');
   const [showChoiceDialog, setShowChoiceDialog] = useState(false);
   const [showStylePicker, setShowStylePicker] = useState(false);
+  const [generationError, setGenerationError] = useState<string | null>(null);
 
   // Load analyzed parameters from sessionStorage
   useEffect(() => {
@@ -71,7 +72,7 @@ export const MusicGeneration: React.FC<MusicGenerationProps> = ({
     }
   }, []);
 
-  // Auto-check pending task status every 10 seconds
+  // Auto-check pending task status every 8 seconds
   useEffect(() => {
     if (!pendingTaskId) return;
 
@@ -87,7 +88,14 @@ export const MusicGeneration: React.FC<MusicGenerationProps> = ({
           return;
         }
 
-        if (data.status === 'completed' && data.variants) {
+        if (data?.status === 'failed') {
+          console.error('Music generation task failed:', data.error);
+          setPendingTaskId(null);
+          setGenerationError(data.error || 'Не вдалося згенерувати пісню. Спробуйте ще раз.');
+          return;
+        }
+
+        if (data?.status === 'completed' && data.variants) {
           // Перевіряємо, що ВСІ варіанти мають audioUrl
           const allVariantsReady = data.variants.every((v: MusicVariant) => v.audioUrl);
 
@@ -95,6 +103,8 @@ export const MusicGeneration: React.FC<MusicGenerationProps> = ({
             console.log('Music ready:', data.variants.length, 'variants');
             setVariants(data.variants);
             setPendingTaskId(null);
+            setGenerationError(null);
+            setGenerationAttempt(prev => (prev === 0 ? 1 : prev));
             setIsTestMode(data.variants?.some((v: MusicVariant) => v.title?.includes('(Test)')) || false);
           } else {
             console.log('Waiting for all variants to have audioUrl...',
@@ -108,13 +118,14 @@ export const MusicGeneration: React.FC<MusicGenerationProps> = ({
       }
     };
 
-    // Check immediately
-    checkStatus();
+    // Wait 5s on first check so Kie.ai finishes queuing, then poll every 8s
+    const initialTimer = setTimeout(checkStatus, 5000);
+    const interval = setInterval(checkStatus, 8000);
 
-    // Then check every 10 seconds
-    const interval = setInterval(checkStatus, 10000);
-
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
   }, [pendingTaskId]);
 
   // Start generation only when both lyrics and analyzedParams are ready
@@ -127,6 +138,8 @@ export const MusicGeneration: React.FC<MusicGenerationProps> = ({
 
   const startGeneration = async () => {
     setIsGenerating(true);
+    setGenerationError(null);
+    setPendingTaskId(null);
     setVariants([]);
 
     try {
@@ -159,37 +172,50 @@ export const MusicGeneration: React.FC<MusicGenerationProps> = ({
       });
 
       if (response.error) {
-        console.error('Supabase function error:', response.error);
-        throw new Error(response.error.message || 'Failed to generate music');
+        let detailedMessage = response.error.message || 'Failed to generate music';
+        try {
+          const ctx = (response.error as any).context;
+          if (ctx && typeof ctx.json === 'function') {
+            const errJson = await ctx.json();
+            if (errJson?.error) detailedMessage = errJson.error;
+          }
+        } catch {
+          // ignore body parse failure
+        }
+        console.error('Supabase function error:', detailedMessage, response.error);
+        throw new Error(detailedMessage);
       }
 
       const data = response.data;
 
-      // Handle 202 status - task is pending
-      if (data.status === 'pending' && data.taskId) {
+      // Async task created - hand off to client polling
+      if (data?.status === 'pending' && data.taskId) {
         console.log('Music generation pending, taskId:', data.taskId);
         setPendingTaskId(data.taskId);
+        setGenerationAttempt(prev => prev + 1);
         setIsGenerating(false);
         return;
       }
 
-      if (!data.success) {
-        console.error('Music generation failed:', data.error);
-        throw new Error(data.error || 'Failed to generate music');
+      if (!data?.success) {
+        console.error('Music generation failed:', data?.error);
+        throw new Error(data?.error || 'Failed to generate music');
       }
 
       console.log('Music generation successful:', data.variants?.length || 0, 'variants');
       setVariants(data.variants || []);
+      setGenerationAttempt(prev => prev + 1);
 
       // Check if any variant has "Test" in title to detect test mode
       setIsTestMode(data.variants?.some((v: MusicVariant) => v.title?.includes('(Test)')) || false);
 
     } catch (error) {
-      console.error('Music generation error:', error);
+      const message = error instanceof Error ? error.message : 'Не вдалося створити пісню';
+      console.error('Music generation error:', message);
+      setGenerationError(message);
       setVariants([]);
     } finally {
       setIsGenerating(false);
-      setGenerationAttempt(prev => prev + 1);
     }
   };
 
@@ -406,6 +432,34 @@ export const MusicGeneration: React.FC<MusicGenerationProps> = ({
                   Створення якісної пісні потребує трохи часу. Зазвичай це займає 2-4 хвилини. Працюємо над вашим шедевром...
                 </p>
               </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Error State with Retry */}
+      {generationError && !isGenerating && !pendingTaskId && variants.length === 0 && (
+        <Card className="border-destructive/40 bg-destructive/5">
+          <CardContent className="p-6 text-center space-y-4">
+            <div className="space-y-1">
+              <p className="text-base font-semibold text-destructive">
+                Не вдалося створити мелодію з першого разу
+              </p>
+              <p className="text-xs text-muted-foreground break-words max-w-lg mx-auto">
+                {generationError}
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2 justify-center">
+              <Button onClick={() => startGeneration()} className="gap-2">
+                <RefreshCw className="h-4 w-4" />
+                Спробувати ще раз
+              </Button>
+              {recommendedStyles && recommendedStyles.length > 0 && (
+                <Button variant="outline" onClick={() => setShowStylePicker(true)} className="gap-2">
+                  <Palette className="h-4 w-4" />
+                  Обрати інший стиль
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>
