@@ -230,46 +230,89 @@ export default function OrderSuccess() {
           <CardContent className="p-8 md:p-12">
 
             {/* Postcard Preview - both sides */}
-            <div className="grid md:grid-cols-2 gap-8 mb-12">
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-3 text-center">
-                  {isPhysicalOrder ? 'Лицьова обкладинка' : 'Лицьова сторона'}
-                </h3>
-                <div className={`${isPhysicalOrder ? 'aspect-[88/166] max-w-[260px] mx-auto' : 'aspect-[105/148]'} rounded-lg overflow-hidden border-2 border-gray-200`}>
-                  {orderData.front_image_url ? (
-                    <img
-                      src={orderData.front_image_url}
-                      alt="Front of postcard"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-gray-50 gap-2">
-                      <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
-                      <span className="text-sm text-gray-500">Обробляється...</span>
-                    </div>
-                  )}
+            {isPhysicalOrder ? (
+              <div className="flex flex-col md:flex-row items-center md:items-start justify-center gap-8 lg:gap-10 mb-12">
+                <div className="flex flex-col items-center">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3 text-center">
+                    Лицьова обкладинка
+                  </h3>
+                  <div className="aspect-[88/166] w-[220px] sm:w-[240px] md:w-auto md:h-[340px] lg:h-[420px] rounded-lg overflow-hidden border-2 border-gray-200 shadow-sm">
+                    {orderData.front_image_url ? (
+                      <img
+                        src={orderData.front_image_url}
+                        alt="Front of postcard"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-gray-50 gap-2">
+                        <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
+                        <span className="text-sm text-gray-500">Обробляється...</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-col items-center w-full md:w-auto">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3 text-center">
+                    Внутрішній розворот
+                  </h3>
+                  <div className="aspect-[351/332] w-full max-w-[420px] md:w-auto md:max-w-none md:h-[340px] lg:h-[420px] rounded-lg overflow-hidden border-2 border-gray-200 shadow-sm">
+                    {orderData.back_image_url ? (
+                      <img
+                        src={orderData.back_image_url}
+                        alt="Inside spread of postcard"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-gray-50 gap-2">
+                        <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
+                        <span className="text-sm text-gray-500">Обробляється...</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-3 text-center">
-                  {isPhysicalOrder ? 'Внутрішній розворот (ліва + права сторінки)' : 'Зворотня сторона'}
-                </h3>
-                <div className={`${isPhysicalOrder ? 'aspect-[176/166]' : 'aspect-[105/148]'} rounded-lg overflow-hidden border-2 border-gray-200`}>
-                  {orderData.back_image_url ? (
-                    <img
-                      src={orderData.back_image_url}
-                      alt="Back of postcard"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-gray-50 gap-2">
-                      <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
-                      <span className="text-sm text-gray-500">Обробляється...</span>
-                    </div>
-                  )}
+            ) : (
+              <div className="grid md:grid-cols-2 gap-8 mb-12">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3 text-center">
+                    Лицьова сторона
+                  </h3>
+                  <div className="aspect-[105/148] rounded-lg overflow-hidden border-2 border-gray-200">
+                    {orderData.front_image_url ? (
+                      <img
+                        src={orderData.front_image_url}
+                        alt="Front of postcard"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-gray-50 gap-2">
+                        <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
+                        <span className="text-sm text-gray-500">Обробляється...</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3 text-center">
+                    Зворотня сторона
+                  </h3>
+                  <div className="aspect-[105/148] rounded-lg overflow-hidden border-2 border-gray-200">
+                    {orderData.back_image_url ? (
+                      <img
+                        src={orderData.back_image_url}
+                        alt="Back of postcard"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-gray-50 gap-2">
+                        <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
+                        <span className="text-sm text-gray-500">Обробляється...</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Print Production Panel (A4 Die-Cut Sheets with cut/fold lines) */}
             {showPrintPanel && (
