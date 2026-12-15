@@ -100,6 +100,14 @@ export interface NewYearRecipient {
   recommendedFormat: "sound" | "qr";
   recommendedNote: string;
   ctaLabel: string;
+  /** Фото прикладу обкладинки листівки (3:4) */
+  postcardImage: string;
+  /** Підпис стилю обкладинки ("З твого фото" або "Новорічна ілюстрація") */
+  postcardStyleLabel: string;
+  /** Аудіо-приклад звучання пісні під цього отримувача */
+  audioSrc: string;
+  /** Назва прикладу в плеєрі */
+  audioTitle: string;
 }
 
 export const NEW_YEAR_RECIPIENTS: NewYearRecipient[] = [
@@ -123,6 +131,10 @@ export const NEW_YEAR_RECIPIENTS: NewYearRecipient[] = [
     recommendedFormat: "sound",
     recommendedNote: "Батькам найкраще підходить Звукова листівка (899 грн) — достатньо натиснути кнопку, без QR-кодів і телефону.",
     ctaLabel: "Створити пісню для батьків",
+    postcardImage: "/new-year/card-parents.jpg",
+    postcardStyleLabel: "Обкладинка з твого фото",
+    audioSrc: "/audio/grandma-thanks.mp3",
+    audioTitle: "Тепла сімейна балада · приклад звучання",
   },
   {
     id: "partner",
@@ -144,6 +156,10 @@ export const NEW_YEAR_RECIPIENTS: NewYearRecipient[] = [
     recommendedFormat: "sound",
     recommendedNote: "Доповнює основний подарунок або стає головним сюрпризом новорічної ночі.",
     ctaLabel: "Створити пісню для коханої людини",
+    postcardImage: "/new-year/card-partner.jpg",
+    postcardStyleLabel: "Обкладинка зі спільного фото",
+    audioSrc: "/audio/nastya-love.mp3",
+    audioTitle: "Ліричний трек про кохання · приклад звучання",
   },
   {
     id: "friends",
@@ -165,6 +181,10 @@ export const NEW_YEAR_RECIPIENTS: NewYearRecipient[] = [
     recommendedFormat: "qr",
     recommendedNote: "QR-листівка за 249 грн — супер-формат, щоб подарувати персональну пісню одразу кільком друзям.",
     ctaLabel: "Створити пісню для друзів",
+    postcardImage: "/new-year/card-friends.jpg",
+    postcardStyleLabel: "Новорічна ілюстрація від ШІ",
+    audioSrc: "/audio/stepan-birthday.mp3",
+    audioTitle: "Святковий драйвовий трек · приклад звучання",
   },
   {
     id: "colleagues",
@@ -186,6 +206,10 @@ export const NEW_YEAR_RECIPIENTS: NewYearRecipient[] = [
     recommendedFormat: "qr",
     recommendedNote: "QR-листівка (249 грн) легко масштабується на кілька подарунків для команди або Таємного Санти.",
     ctaLabel: "Створити пісню для колег",
+    postcardImage: "/new-year/card-colleagues.jpg",
+    postcardStyleLabel: "Стильна ілюстрація від ШІ",
+    audioSrc: "/audio/teacher-birthday.mp3",
+    audioTitle: "Тепла пісня-подяка · приклад звучання",
   },
 ];
 
