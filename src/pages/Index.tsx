@@ -1,44 +1,33 @@
-import { HolidayHeader } from "@/components/newyear/HolidayHeader";
-import { HolidayHero } from "@/components/newyear/HolidayHero";
-import { HolidayVideoCasesSection } from "@/components/newyear/HolidayVideoCasesSection";
-import { HolidayFormatsSection } from "@/components/newyear/HolidayFormatsSection";
-import { HolidayAudienceAndStepsSection } from "@/components/newyear/HolidayAudienceAndStepsSection";
-import {
-  HolidayReviewsAndGuarantee,
-  HolidayFaqSection,
-  HolidayMobileStickyBar,
-} from "@/components/newyear/HolidayReviewsFaqAndStickyBar";
+import { HeaderExperiment } from "@/components/sections/header-experiment";
+import { HeroSectionExperiment } from "@/components/sections/hero-section-experiment";
+import { UnifiedFlowExperiment } from "@/components/sections/unified-flow-experiment";
 import { FooterExperiment } from "@/components/sections/footer-experiment";
+import { FinalCTAExperiment } from "@/components/sections/final-cta-experiment";
+import { FaqSectionMain } from "@/components/sections/faq-section-main";
+import { OccasionsCatalogSection } from "@/components/sections/occasions-catalog-section";
 
 const Index = () => {
   return (
-    <div className="min-h-screen bg-[#FCF9F4] text-[#142921] pb-20 md:pb-0 font-holiday-sans">
-      <HolidayHeader />
+    <div className="min-h-screen bg-white">
+      <HeaderExperiment ctaLabel="Створити листівку" />
 
-      <main>
-        {/* 1. First screen: Holiday Hero + Sound Postcard Photo + 1-tap Audio Demo + CTA */}
-        <HolidayHero />
+      {/* Hero - чистый первый экран с главным CTA */}
+      <HeroSectionExperiment />
 
-        {/* 2. Native Reels 9:16 Swipeable Video Cases (easily editable in src/data/holidayVideoCases.ts) */}
-        <HolidayVideoCasesSection />
+      {/* Каталог поводов: выбор ситуации -> тематический лендинг */}
+      <OccasionsCatalogSection />
 
-        {/* 3. Two Physical Formats: Sound Button Card (899 грн) & QR Card (249 грн) + Quick Comparison */}
-        <HolidayFormatsSection />
+      {/* Unified Flow: Problem -> Process -> Pricing (One seamless section) */}
+      <UnifiedFlowExperiment />
 
-        {/* 4. Holiday Gifting Scenarios (Mom, Partner, Secret Santa, Distance) + 3-Minute Process */}
-        <HolidayAudienceAndStepsSection />
+      {/* FAQ Section */}
+      <FaqSectionMain />
 
-        {/* 5. Real Reviews Carousel + 100% Money-Back Emotion Guarantee */}
-        <HolidayReviewsAndGuarantee />
+      {/* Final CTA Buttons */}
+      <FinalCTAExperiment />
 
-        {/* 6. December Delivery & Product FAQ + Final CTA */}
-        <HolidayFaqSection />
-      </main>
-
+      {/* Минималистичный футер */}
       <FooterExperiment />
-
-      {/* Mobile-only fixed bottom thumb-zone conversion bar */}
-      <HolidayMobileStickyBar />
     </div>
   );
 };

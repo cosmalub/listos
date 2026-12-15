@@ -476,21 +476,3 @@ All colors MUST be HSL.
     opacity: 1;
   }
 }
-
-/* Holiday Landing Typography & Mobile Utilities */
-.font-holiday-serif {
-  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
-}
-
-.font-holiday-sans {
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
