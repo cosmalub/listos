@@ -13,20 +13,23 @@ import {
 } from "@/components/occasion/OccasionLandingSections";
 import { getOccasionBySlug } from "@/data/occasionData";
 import { posthog } from "@/providers/PostHogProvider";
+import NewYearLanding from "./NewYearLanding";
 import NotFound from "./NotFound";
 
 const OccasionLandingPage = () => {
     const { slug } = useParams<{ slug: string }>();
+    const isNewYear = slug === "novyi-rik";
     const occasion = getOccasionBySlug(slug);
 
     // Перехід із каталогу на головній має починатись з початку сторінки.
     useEffect(() => {
+        if (isNewYear) return;
         window.scrollTo(0, 0);
-    }, [slug]);
+    }, [slug, isNewYear]);
 
     // SEO: title і description беруться з конфігурації приводу.
     useEffect(() => {
-        if (!occasion) return;
+        if (isNewYear || !occasion) return;
 
         const previousTitle = document.title;
         document.title = occasion.seoTitle;
@@ -41,12 +44,16 @@ const OccasionLandingPage = () => {
                 descriptionTag?.setAttribute("content", previousDescription);
             }
         };
-    }, [occasion]);
+    }, [occasion, isNewYear]);
 
     useEffect(() => {
-        if (!occasion) return;
+        if (isNewYear || !occasion) return;
         posthog.capture('occasion_view', { slug: occasion.slug });
-    }, [occasion]);
+    }, [occasion, isNewYear]);
+
+    if (isNewYear) {
+        return <NewYearLanding />;
+    }
 
     if (!occasion) {
         return <NotFound />;

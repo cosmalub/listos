@@ -33,6 +33,21 @@
 - `examples` — секція прикладів
 - `welcome_tutorial` — туторіал в студії
 - `studio_no_token` — студія без токена
+- `new-year-header` — шапка новорічного лендингу (`/new-year`, `/povody/novyi-rik`)
+- `new-year-hero` — перший екран новорічного лендингу
+- `new-year-video-sound-<id>` / `new-year-video-qr-<id>` — кнопка замовлення всередині відео-кейсу
+- `new-year-recipient-sound-<id>` / `new-year-recipient-qr-<id>` — блок вибору отримувача
+- `new-year-format-sound` / `new-year-format-qr` — картки форматів на новорічному лендингу
+- `new-year-delivery-banner` — блок термінів доставки до свят
+- `new-year-final-sound` / `new-year-final-qr` — фінальний CTA новорічного лендингу
+- `new-year-sticky-bar` — фіксована мобільна кнопка замовлення
+
+### Новорічний лендинг (`/new-year`, `/povody/novyi-rik`)
+
+| Подія | Опис | Параметри |
+|-------|------|-----------|
+| `occasion_view` | Перегляд тематичної сторінки | `slug`, `variant` |
+| `new_year_video_case_opened` | Відкриття вертикального відео-кейсу у плеєрі | `case_id`, `category`, `format` |
 
 ### Студія (воронка створення)
 
