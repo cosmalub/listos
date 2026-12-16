@@ -158,7 +158,7 @@ export function OrderDialog() {
             Оформлення замовлення
           </DialogTitle>
           <DialogDescription className="text-gray-600">
-            Заповни форму — і перейдеш до створення листівки
+            Заповни форму — після оплати одразу відкриємо доступ до студії
           </DialogDescription>
         </DialogHeader>
 
@@ -177,7 +177,7 @@ export function OrderDialog() {
                 }`}
               >
                 <QrCode className="h-4 w-4 shrink-0" />
-                <span className="text-xs sm:text-sm font-medium">QR-листівка</span>
+                <span className="text-xs sm:text-sm font-medium">QR · 249 грн</span>
               </button>
               <button
                 type="button"
@@ -189,7 +189,7 @@ export function OrderDialog() {
                 }`}
               >
                 <Volume2 className="h-4 w-4 shrink-0" />
-                <span className="text-xs sm:text-sm font-medium">Звукова листівка</span>
+                <span className="text-xs sm:text-sm font-medium">Звукова · 899 грн</span>
               </button>
             </div>
           </div>

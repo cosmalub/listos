@@ -28,7 +28,7 @@ export function NewYearReviewsAndTrust() {
           <div>
             <div className="mb-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[#B8293D]">
               <Star className="h-3.5 w-3.5 fill-current" />
-              <span>500+ задоволених дарувальників</span>
+              <span>500+ подарованих пісень</span>
             </div>
             <h2 className="ny-display text-3xl font-bold leading-[1.08] text-[#133128] sm:text-5xl">
               Справжні повідомлення після вручення

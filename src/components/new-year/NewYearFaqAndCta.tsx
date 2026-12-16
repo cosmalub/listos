@@ -77,7 +77,8 @@ export function NewYearFaqAndCta({ hideStickyBar = false }: NewYearFaqAndCtaProp
             <em className="italic text-[#E8D2A6]">ваші справжні слова</em>
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#FAF7F2]/80 sm:text-base">
-            Обери формат — і вже за 3 хвилини почуєш перші варіанти пісні про вашу історію.
+            Обери формат, оформи замовлення — і вже за 3 хвилини в студії почуєш перші варіанти
+            пісні про вашу історію.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">

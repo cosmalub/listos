@@ -67,14 +67,14 @@ export function NewYearVideoCases({ onModalStateChange }: NewYearVideoCasesProps
         <div className="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[#B8293D]">
-              Живі відео-кейси
+              Живі відеокейси
             </p>
             <h2 className="ny-display text-3xl font-bold leading-[1.08] text-[#133128] sm:text-5xl">
               Як люди реагують, коли чують пісню про себе
             </h2>
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-[#56635D] sm:text-right">
-            Натисни на будь-яке відео, щоб подивитись зі звуком у повний екран — саме такі емоції
+            Натисни на будь-яке відео, щоб подивитись зі звуком на повний екран — саме такі емоції
             дарує Листосик.
           </p>
         </div>
@@ -83,7 +83,7 @@ export function NewYearVideoCases({ onModalStateChange }: NewYearVideoCasesProps
         <div
           className="ny-no-scrollbar -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mb-8 sm:flex-wrap sm:px-0"
           role="tablist"
-          aria-label="Фільтр відео-кейсів"
+          aria-label="Фільтр відеокейсів"
         >
           {VIDEO_CASE_CATEGORIES.map((cat) => {
             const isActive = activeCategory === cat.id;
@@ -118,7 +118,7 @@ export function NewYearVideoCases({ onModalStateChange }: NewYearVideoCasesProps
                 type="button"
                 onClick={() => openVideoModal(idx)}
                 className="relative aspect-[9/16] w-full overflow-hidden rounded-[1.75rem] bg-[#133128] text-left shadow-lg shadow-[#133128]/15 ring-1 ring-[#133128]/10 transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8293D]"
-                aria-label={`Дивитись відео-кейс: ${item.title}`}
+                aria-label={`Дивитись відеокейс: ${item.title}`}
               >
                 {/* Vertical Poster Frame */}
                 <img
@@ -298,7 +298,7 @@ function ReelsVideoModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-md sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label={`Відео-кейс: ${item.title}`}
+      aria-label={`Відеокейс: ${item.title}`}
       onClick={onClose}
     >
       {/* Desktop Prev Arrow */}

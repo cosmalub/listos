@@ -36,8 +36,11 @@ export function NewYearProcessAndDelivery() {
             Усе просто — навіть з телефона
           </p>
           <h2 className="ny-display text-3xl font-bold leading-[1.08] text-[#133128] sm:text-5xl">
-            3 хвилини зараз — і подарунок уже в дорозі
+            3 хвилини в студії — і подарунок уже в дорозі
           </h2>
+          <p className="mt-3 text-sm leading-relaxed text-[#56635D] sm:text-base">
+            Оформлюєш замовлення, отримуєш доступ до студії — і далі все займає лічені хвилини.
+          </p>
         </div>
 
         {/* Mobile-friendly vertical timeline / Desktop 3-column */}

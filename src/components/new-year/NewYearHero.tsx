@@ -106,7 +106,7 @@ export function NewYearHero({ onWatchCasesClick }: NewYearHeroProps) {
                   className="inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#FAF7F2]/25 bg-[#FAF7F2]/10 px-5 text-sm font-semibold text-[#FAF7F2] transition-colors hover:bg-[#FAF7F2]/15"
                 >
                   <Play className="h-4 w-4 shrink-0 fill-current text-[#E8D2A6]" />
-                  <span>Дивитись відео-реакції</span>
+                  <span>Дивитись відеореакції</span>
                 </button>
               </div>
 
@@ -145,7 +145,7 @@ export function NewYearHero({ onWatchCasesClick }: NewYearHeroProps) {
 
                 {/* Top corner tactile price anchor */}
                 <div className="absolute left-3.5 top-3.5 rounded-full bg-[#0D231C]/85 px-3 py-1.5 text-xs font-semibold text-[#E8D2A6] backdrop-blur-md border border-[#E8D2A6]/25">
-                  QR — 249 грн · Звукова — 899 грн
+                  З QR-кодом — 249 грн · З кнопкою Play — 899 грн
                 </div>
               </div>
 
@@ -219,7 +219,7 @@ export function NewYearHero({ onWatchCasesClick }: NewYearHeroProps) {
               className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#FAF7F2]/25 bg-[#FAF7F2]/10 text-sm font-semibold text-[#FAF7F2] active:scale-[0.99]"
             >
               <Play className="h-4 w-4 fill-current text-[#E8D2A6]" />
-              <span>Дивитись відео-реакції клієнтів</span>
+              <span>Дивитись відеореакції клієнтів</span>
             </button>
 
             <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[#FAF7F2]/15 pt-4 text-center text-[11px] font-medium text-[#FAF7F2]/80">
