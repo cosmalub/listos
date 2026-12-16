@@ -21,9 +21,17 @@
 | `$pageview` | Перегляд сторінки | `$current_url` |
 | `order_dialog_opened` | Відкриття діалогу замовлення | `source`, `button_label` |
 | `order_submitted` | Успішне оформлення замовлення | `price`, `has_promo`, `contact_type` |
+| `home_video_case_opened` | Відкриття вертикального відеокейсу на головній | `case_id`, `format` |
 
 **Значення `source`:**
-- `hero` — головний екран
+- `home-header` / `home-mobile-menu` — шапка та мобільне меню головної сторінки
+- `home-hero` — перший екран головної сторінки
+- `home-example-sound-<id>` / `home-example-qr-<id>` — блок прикладів пісень на головній
+- `home-video-sound-<id>` / `home-video-qr-<id>` — кнопка замовлення всередині відеокейсу на головній
+- `homepage-product-sound` / `homepage-product-qr` — картки форматів на головній сторінці
+- `home-final-sound` / `home-final-qr` — фінальний CTA головної сторінки
+- `home-sticky-bar` — фіксована мобільна кнопка замовлення на головній
+- `hero` — головний екран (інші сторінки)
 - `pricing` — секція з ціною
 - `mascot` — секція з маскотом
 - `guarantee` — секція гарантії
