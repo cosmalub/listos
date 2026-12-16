@@ -11,12 +11,15 @@ import { NewYearFaqAndCta } from "@/components/new-year/NewYearFaqAndCta";
 import { posthog } from "@/providers/PostHogProvider";
 import "@/components/new-year/new-year.css";
 
+export type NewYearProductFormat = "sound" | "qr";
+
 const SEO_TITLE = "Новорічна музична листівка — персональна пісня під ялинку | Листосик";
 const SEO_DESCRIPTION =
   "Створи персональну новорічну пісню про вашу історію та фізичну листівку (з QR-кодом або звуковою кнопкою). Створення за 3 хвилини, доставка Новою поштою 1–2 дні по Україні.";
 
 export default function NewYearLanding() {
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
+  const [selectedFormat, setSelectedFormat] = useState<NewYearProductFormat>("sound");
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -57,9 +60,16 @@ export default function NewYearLanding() {
       <NewYearHeader />
 
       <main>
-        <NewYearHero onWatchCasesClick={scrollToVideoCases} />
+        <NewYearHero
+          selectedFormat={selectedFormat}
+          onSelectFormat={setSelectedFormat}
+          onWatchCasesClick={scrollToVideoCases}
+        />
         <NewYearVideoCases onModalStateChange={setIsVideoModalOpen} />
-        <NewYearRecipients />
+        <NewYearRecipients
+          selectedFormat={selectedFormat}
+          onSelectFormat={setSelectedFormat}
+        />
         <NewYearFormats />
         <NewYearProcessAndDelivery />
         <NewYearReviewsAndTrust />

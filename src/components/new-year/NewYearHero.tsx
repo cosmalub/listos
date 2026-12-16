@@ -1,16 +1,52 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, Pause, Play, ShieldCheck, Truck, Volume2 } from "lucide-react";
+import { ArrowRight, Check, Pause, Play, QrCode, ShieldCheck, Truck, Volume2 } from "lucide-react";
 import { useOrderDialog } from "@/components/order/OrderDialogContext";
+import type { NewYearProductFormat } from "@/pages/NewYearLanding";
+import postcardScanImg from "@/assets/postcard-scan.png";
 
 interface NewYearHeroProps {
+  selectedFormat: NewYearProductFormat;
+  onSelectFormat: (format: NewYearProductFormat) => void;
   onWatchCasesClick: () => void;
 }
 
-export function NewYearHero({ onWatchCasesClick }: NewYearHeroProps) {
+const NY_HERO_FORMATS: Record<
+  NewYearProductFormat,
+  {
+    image: string;
+    imageAlt: string;
+    caption: string;
+    ctaLabel: string;
+    orderSource: string;
+  }
+> = {
+  sound: {
+    image: "/new-year/hero-postcard.jpg",
+    imageAlt: "Фізична новорічна звукова листівка-книжка Листосик у руках біля ялинки",
+    caption: "Складана книжка з кнопкою Play на папері — грає без телефона",
+    ctaLabel: "Створити звукову · 899 грн",
+    orderSource: "new-year-hero-sound",
+  },
+  qr: {
+    image: postcardScanImg,
+    imageAlt: "Класична паперова листівка Листосик формату A6 із QR-кодом",
+    caption: "Паперова картка A6 — наводиш камеру на QR і слухаєш пісню",
+    ctaLabel: "Створити з QR · 249 грн",
+    orderSource: "new-year-hero-qr",
+  },
+};
+
+export function NewYearHero({
+  selectedFormat,
+  onSelectFormat,
+  onWatchCasesClick,
+}: NewYearHeroProps) {
   const { openOrderDialog } = useOrderDialog();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
+
+  const activeFormat = NY_HERO_FORMATS[selectedFormat];
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -54,7 +90,6 @@ export function NewYearHero({ onWatchCasesClick }: NewYearHeroProps) {
 
   return (
     <section className="relative overflow-hidden bg-[#133128] text-[#FAF7F2] ny-grain">
-      {/* Subtle warm candlelight radial glow — no grid/mesh clichés */}
       <div
         className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full opacity-25 blur-3xl sm:h-[420px] sm:w-[420px]"
         style={{ background: "radial-gradient(circle, #D8A956 0%, transparent 70%)" }}
@@ -68,22 +103,23 @@ export function NewYearHero({ onWatchCasesClick }: NewYearHeroProps) {
 
       <audio ref={audioRef} src="/audio/grandma-thanks.mp3" preload="none" />
 
-      <div className="relative z-10 mx-auto max-w-6xl px-4 pb-10 pt-6 sm:px-6 sm:pb-16 sm:pt-12 lg:py-16">
-        <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-12">
+      <div className="relative z-10 mx-auto max-w-6xl px-4 pb-8 pt-3.5 sm:px-6 sm:pb-16 sm:pt-12 lg:py-16">
+        <div className="grid grid-cols-1 items-center gap-4 sm:gap-7 lg:grid-cols-12 lg:gap-12">
           {/* Copy & Primary Conversion Column */}
           <div className="order-1 lg:col-span-6">
-            <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#E8D2A6] sm:mb-4">
-              Особистий подарунок на Різдво та Новий рік
+            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.13em] text-[#E8D2A6] sm:mb-4 sm:text-xs sm:tracking-[0.18em]">
+              Особистий подарунок на Різдво та Новий&nbsp;рік
             </p>
 
-            <h1 className="ny-display mb-3.5 text-[2.45rem] font-bold leading-[1.03] text-[#FAF7F2] sm:mb-5 sm:text-5xl lg:text-[3.75rem]">
+            <h1 className="ny-display mb-2 text-[2rem] font-bold leading-[1.03] text-[#FAF7F2] sm:mb-5 sm:text-5xl lg:text-[3.75rem]">
               Подарунок під ялинку, від якого{" "}
               <em className="font-semibold italic text-[#E8D2A6]">замовкають за столом</em>
             </h1>
 
-            <p className="mb-6 max-w-xl text-[15px] leading-relaxed text-[#FAF7F2]/85 sm:mb-8 sm:text-lg">
-              Персональна пісня про ваш рік, імена й теплі спогади — у справжній фізичній листівці.
-              Створюєш за 3 хвилини, доставляємо Новою поштою за 1–2 дні.
+            <p className="mb-0 max-w-xl text-[13.5px] leading-snug text-[#FAF7F2]/85 sm:mb-8 sm:text-lg sm:leading-relaxed">
+              Персональна пісня про ваш рік, імена й теплі спогади — у справжній фізичній листівці з
+              QR-кодом або звуковою кнопкою Play. Створення за 3 хвилини, доставка Новою поштою
+              1–2 дні.
             </p>
 
             {/* Desktop CTAs */}
@@ -92,10 +128,10 @@ export function NewYearHero({ onWatchCasesClick }: NewYearHeroProps) {
                 <button
                   id="ny-hero-cta-desktop"
                   type="button"
-                  onClick={() => openOrderDialog("new-year-hero", "Створити новорічну листівку")}
+                  onClick={() => openOrderDialog(activeFormat.orderSource, activeFormat.ctaLabel)}
                   className="inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#B8293D] px-6 text-sm font-bold text-white shadow-lg shadow-black/25 transition-all hover:-translate-y-0.5 hover:bg-[#9C1F31] active:scale-[0.98] xl:px-7 xl:text-base"
                 >
-                  <span>Створити новорічну листівку</span>
+                  <span>{activeFormat.ctaLabel}</span>
                   <ArrowRight className="h-4 w-4 shrink-0" />
                 </button>
 
@@ -113,7 +149,7 @@ export function NewYearHero({ onWatchCasesClick }: NewYearHeroProps) {
               <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-[#FAF7F2]/75">
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-3.5 w-3.5 text-[#E8D2A6]" />
-                  Від 249 грн · все включено
+                  Обидва формати — паперові
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Truck className="h-3.5 w-3.5 text-[#E8D2A6]" />
@@ -127,50 +163,117 @@ export function NewYearHero({ onWatchCasesClick }: NewYearHeroProps) {
             </div>
           </div>
 
-          {/* Visual + Interactive Audio Demo Card */}
+          {/* Visual + Dual Format Switcher + Interactive Audio Demo Card */}
           <div className="order-2 lg:col-span-6">
             <div className="relative overflow-hidden rounded-3xl border border-[#E8D2A6]/20 bg-[#0D231C] shadow-2xl shadow-black/40">
-              <div className="relative aspect-[4/3] w-full overflow-hidden">
+              {/* Interactive Dual-Format Switcher Bar */}
+              <div
+                role="tablist"
+                aria-label="Переглянути формат листівки"
+                className="grid grid-cols-2 gap-1.5 border-b border-[#FAF7F2]/10 bg-[#091A14] p-2"
+              >
+                <button
+                  id="ny-hero-tab-sound"
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedFormat === "sound"}
+                  onClick={() => onSelectFormat("sound")}
+                  className={`flex flex-col items-center justify-center rounded-2xl px-2.5 py-2 transition-all sm:flex-row sm:gap-1.5 sm:py-2.5 ${
+                    selectedFormat === "sound"
+                      ? "bg-[#FAF7F2] text-[#133128] shadow-sm"
+                      : "text-[#FAF7F2]/75 hover:bg-white/5 hover:text-[#FAF7F2]"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap sm:text-sm">
+                    <Volume2
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        selectedFormat === "sound" ? "text-[#B8293D]" : "text-[#E8D2A6]"
+                      }`}
+                    />
+                    <span>Звукова книжка</span>
+                  </span>
+                  <span
+                    className={`text-[11px] font-extrabold whitespace-nowrap sm:text-xs ${
+                      selectedFormat === "sound" ? "text-[#B8293D]" : "text-[#E8D2A6]"
+                    }`}
+                  >
+                    899 грн
+                  </span>
+                </button>
+
+                <button
+                  id="ny-hero-tab-qr"
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedFormat === "qr"}
+                  onClick={() => onSelectFormat("qr")}
+                  className={`flex flex-col items-center justify-center rounded-2xl px-2.5 py-2 transition-all sm:flex-row sm:gap-1.5 sm:py-2.5 ${
+                    selectedFormat === "qr"
+                      ? "bg-[#FAF7F2] text-[#133128] shadow-sm"
+                      : "text-[#FAF7F2]/75 hover:bg-white/5 hover:text-[#FAF7F2]"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap sm:text-sm">
+                    <QrCode
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        selectedFormat === "qr" ? "text-[#B8293D]" : "text-[#E8D2A6]"
+                      }`}
+                    />
+                    <span>Паперова з QR</span>
+                  </span>
+                  <span
+                    className={`text-[11px] font-extrabold whitespace-nowrap sm:text-xs ${
+                      selectedFormat === "qr" ? "text-[#B8293D]" : "text-[#E8D2A6]"
+                    }`}
+                  >
+                    249 грн
+                  </span>
+                </button>
+              </div>
+
+              {/* Active Physical Product Photo */}
+              <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0D231C] sm:aspect-[4/3]">
                 <img
-                  src="/new-year/hero-postcard.jpg"
-                  alt="Фізична новорічна музична листівка Листосик у руках біля ялинки"
-                  className="h-full w-full object-cover"
+                  key={selectedFormat}
+                  src={activeFormat.image}
+                  alt={activeFormat.imageAlt}
+                  className="h-full w-full object-cover object-center"
                   loading="eager"
                 />
-                {/* Soft bottom vignette for clean audio dock contrast */}
-                <div
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0D231C] via-[#0D231C]/65 to-transparent"
-                  aria-hidden="true"
-                />
+              </div>
 
-                {/* Top corner tactile price anchor */}
-                <div className="absolute left-3.5 top-3.5 rounded-full bg-[#0D231C]/85 px-3 py-1.5 text-xs font-semibold text-[#E8D2A6] backdrop-blur-md border border-[#E8D2A6]/25">
-                  З QR-кодом — 249 грн · З кнопкою Play — 899 грн
-                </div>
+              {/* Clean Full Caption Strip */}
+              <div className="flex items-center gap-2 border-t border-[#FAF7F2]/10 bg-[#102A22] px-4 py-2 text-xs font-medium leading-snug text-[#FAF7F2]/90 sm:px-5 sm:py-2.5">
+                {selectedFormat === "sound" ? (
+                  <Volume2 className="h-3.5 w-3.5 shrink-0 text-[#E8D2A6]" />
+                ) : (
+                  <QrCode className="h-3.5 w-3.5 shrink-0 text-[#E8D2A6]" />
+                )}
+                <span>{activeFormat.caption}</span>
               </div>
 
               {/* Embedded Instant Song Preview Bar */}
-              <div className="flex items-center gap-3.5 bg-[#0D231C] px-4 py-3.5 sm:px-5 sm:py-4">
+              <div className="flex items-center gap-3 border-t border-[#FAF7F2]/10 bg-[#0D231C] px-4 py-2.5 sm:gap-3.5 sm:px-5 sm:py-4">
                 <button
                   id="ny-hero-audio-toggle"
                   type="button"
                   onClick={toggleAudio}
                   aria-label={isPlaying ? "Поставити приклад пісні на паузу" : "Послухати приклад пісні"}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E8D2A6] text-[#133128] shadow-md transition-transform hover:scale-105 active:scale-95"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E8D2A6] text-[#133128] shadow-md transition-transform hover:scale-105 active:scale-95 sm:h-11 sm:w-11"
                 >
                   {isPlaying ? (
-                    <Pause className="h-5 w-5 fill-current" />
+                    <Pause className="h-4 w-4 fill-current sm:h-5 sm:w-5" />
                   ) : (
-                    <Play className="ml-0.5 h-5 w-5 fill-current" />
+                    <Play className="ml-0.5 h-4 w-4 fill-current sm:h-5 sm:w-5" />
                   )}
                 </button>
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-sm font-bold text-[#FAF7F2]">
-                      Послухай, як звучить жива пісня
+                    <p className="text-[13px] font-bold text-[#FAF7F2] sm:text-sm">
+                      Послухай приклад пісні
                     </p>
-                    <div className="flex items-end gap-0.5 h-3.5 shrink-0" aria-hidden="true">
+                    <div className="flex h-3.5 shrink-0 items-end gap-0.5" aria-hidden="true">
                       <span
                         className={`w-0.5 rounded-full bg-[#E8D2A6] ${isPlaying ? "ny-eq-bar h-3.5" : "h-1.5 opacity-50"}`}
                       />
@@ -191,9 +294,8 @@ export function NewYearHero({ onWatchCasesClick }: NewYearHeroProps) {
                       style={{ width: `${Math.max(progress, isPlaying ? 4 : 0)}%` }}
                     />
                   </div>
-                  <p className="mt-1 flex items-center gap-1.5 text-[11px] text-[#FAF7F2]/65">
-                    <Volume2 className="h-3 w-3 shrink-0 text-[#E8D2A6]" />
-                    <span>Приклад вокалу українською · саме так звучатиме твоя історія</span>
+                  <p className="mt-1 text-[11px] leading-snug text-[#FAF7F2]/65">
+                    Приклад вокалу українською · для обох форматів
                   </p>
                 </div>
               </div>
@@ -205,33 +307,33 @@ export function NewYearHero({ onWatchCasesClick }: NewYearHeroProps) {
             <button
               id="ny-hero-cta-mobile"
               type="button"
-              onClick={() => openOrderDialog("new-year-hero", "Створити новорічну листівку")}
-              className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#B8293D] px-6 text-base font-bold text-white shadow-lg shadow-black/25 transition-all active:scale-[0.98]"
+              onClick={() => openOrderDialog(activeFormat.orderSource, activeFormat.ctaLabel)}
+              className="flex h-13 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#B8293D] px-5 py-3.5 text-[15px] font-bold text-white shadow-lg shadow-black/25 transition-all active:scale-[0.98]"
             >
-              <span>Створити листівку · від 249 грн</span>
-              <ArrowRight className="h-4 w-4" />
+              <span>{activeFormat.ctaLabel}</span>
+              <ArrowRight className="h-4 w-4 shrink-0" />
             </button>
 
             <button
               id="ny-hero-watch-cases-mobile"
               type="button"
               onClick={onWatchCasesClick}
-              className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#FAF7F2]/25 bg-[#FAF7F2]/10 text-sm font-semibold text-[#FAF7F2] active:scale-[0.99]"
+              className="mt-2.5 flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#FAF7F2]/25 bg-[#FAF7F2]/10 text-sm font-semibold text-[#FAF7F2] active:scale-[0.99]"
             >
               <Play className="h-4 w-4 fill-current text-[#E8D2A6]" />
               <span>Дивитись відеореакції клієнтів</span>
             </button>
 
-            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[#FAF7F2]/15 pt-4 text-center text-[11px] font-medium text-[#FAF7F2]/80">
-              <div className="flex flex-col items-center gap-1">
+            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[#FAF7F2]/15 pt-3.5 text-center text-[11px] font-medium text-[#FAF7F2]/80">
+              <div className="flex flex-col items-center gap-0.5">
                 <span className="text-sm font-extrabold text-[#E8D2A6]">500+</span>
                 <span>живих емоцій</span>
               </div>
-              <div className="flex flex-col items-center gap-1 border-x border-[#FAF7F2]/15">
+              <div className="flex flex-col items-center gap-0.5 border-x border-[#FAF7F2]/15">
                 <span className="text-sm font-extrabold text-[#E8D2A6]">1–2 дні</span>
                 <span>Нова пошта</span>
               </div>
-              <div className="flex flex-col items-center gap-1">
+              <div className="flex flex-col items-center gap-0.5">
                 <span className="text-sm font-extrabold text-[#E8D2A6]">100%</span>
                 <span>гарантія</span>
               </div>
