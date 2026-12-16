@@ -1,0 +1,63 @@
+/* Scoped styling tokens and utilities for the Valentine's Day landing page */
+.val-page {
+  --val-ivory: #FDF8F6;
+  --val-blush: #F6EBE8;
+  --val-burgundy: #3B1020;
+  --val-burgundy-deep: #280914;
+  --val-burgundy-soft: #53192E;
+  --val-crimson: #C8284B;
+  --val-crimson-hover: #A81E3C;
+  --val-rose-gold: #F3C9C0;
+  --val-ink: #26151B;
+  --val-muted: #694F58;
+
+  font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+  background-color: var(--val-ivory);
+  color: var(--val-ink);
+}
+
+.val-display {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+/* Subtle paper grain texture for tactile warmth */
+.val-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+}
+
+/* Hide scrollbars cleanly for mobile snap carousels */
+.val-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.val-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Audio equalizer bars animation */
+@keyframes val-eq {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.val-eq-bar {
+  transform-origin: bottom;
+  animation: val-eq 0.9s ease-in-out infinite;
+}
+.val-eq-bar-2 {
+  animation-delay: 0.18s;
+  animation-duration: 0.72s;
+}
+.val-eq-bar-3 {
+  animation-delay: 0.34s;
+  animation-duration: 1.05s;
+}
+.val-eq-bar-4 {
+  animation-delay: 0.12s;
+  animation-duration: 0.82s;
+}

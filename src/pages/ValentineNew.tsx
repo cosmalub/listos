@@ -1,63 +1,85 @@
-import { HeroSection } from '../components/valentine-new/HeroSection';
-import { PainSection } from '../components/valentine-new/PainSection';
-import { SolutionSection } from '../components/valentine-new/SolutionSection';
-import { HowItWorksSection } from '../components/valentine-new/HowItWorksSection';
-import { ValentineMomentsGallerySection } from '../components/valentine-new/ValentineMomentsGallerySection';
-import { ReviewsSection } from '../components/valentine-new/ReviewsSection';
-import { TrustSection } from '../components/valentine-new/TrustSection';
-import { WhoIsThisForSection } from '../components/valentine-new/WhoIsThisForSection';
-import { InsightSection } from '../components/valentine-new/InsightSection';
-import { FaqSection } from '../components/valentine-new/FaqSection';
-import { FinalCTASection } from '../components/valentine-new/FinalCTASection';
-import { PricingSection } from '../components/valentine-new/PricingSection';
-import { FooterExperiment } from '@/components/sections/footer-experiment';
-import { HeaderExperiment } from '@/components/sections/header-experiment';
+import { useEffect, useState } from "react";
+import { FooterExperiment } from "@/components/sections/footer-experiment";
+import { ValentineHeader } from "@/components/valentine/ValentineHeader";
+import { ValentineHero } from "@/components/valentine/ValentineHero";
+import { ValentineVideoCases } from "@/components/valentine/ValentineVideoCases";
+import { ValentineRecipients } from "@/components/valentine/ValentineRecipients";
+import { ValentineFormats } from "@/components/valentine/ValentineFormats";
+import { ValentineProcessAndDelivery } from "@/components/valentine/ValentineProcessAndDelivery";
+import { ValentineReviewsAndTrust } from "@/components/valentine/ValentineReviewsAndTrust";
+import { ValentineFaqAndCta } from "@/components/valentine/ValentineFaqAndCta";
+import { posthog } from "@/providers/PostHogProvider";
+import "@/components/valentine/valentine.css";
 
-const valentineMenuItems = [
-  { name: "Як це працює", href: "#how-it-works" },
-  { name: "Галерея", href: "#gallery" },
-  { name: "Відгуки", href: "#reviews" },
-  { name: "Ціна", href: "#pricing" },
-  { name: "Для кого", href: "#for-whom" },
-  { name: "FAQ", href: "#faq" },
-];
+export type ValentineProductFormat = "sound" | "qr";
 
-export default function Valentine() {
+const SEO_TITLE = "Валентинка з піснею — персональний подарунок на 14 лютого | Листосик";
+const SEO_DESCRIPTION =
+  "Створи персональну пісню про вашу історію кохання та справжню фізичну валентинку (з QR-кодом або звуковою кнопкою Play). Створення за 3 хвилини, доставка Новою поштою 1–2 дні по Україні.";
+
+export default function ValentineNew() {
+  const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
+  const [selectedFormat, setSelectedFormat] = useState<ValentineProductFormat>("sound");
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = SEO_TITLE;
+
+    const descriptionTag = document.querySelector('meta[name="description"]');
+    const previousDescription = descriptionTag?.getAttribute("content") ?? null;
+    descriptionTag?.setAttribute("content", SEO_DESCRIPTION);
+
+    return () => {
+      document.title = previousTitle;
+      if (previousDescription !== null) {
+        descriptionTag?.setAttribute("content", previousDescription);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    posthog.capture("occasion_view", {
+      slug: "den-svyatoho-valentyna",
+      variant: "valentine-mobile-conversion",
+    });
+  }, []);
+
+  const scrollToVideoCases = () => {
+    const el = document.querySelector("#video-cases");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-rose-50/50 font-sans text-gray-900 overflow-x-hidden selection:bg-rose-100 selection:text-rose-600">
-      <HeaderExperiment ctaLabel="Створити" menuItems={valentineMenuItems} showProductsDropdown={false} logoHref="#top" showLogin={false} />
-      <HeroSection />
-      <PainSection />
-      <InsightSection />
-      <SolutionSection />
-      <div id="how-it-works">
-        <HowItWorksSection />
-      </div>
+    <div className="val-page min-h-screen overflow-x-clip antialiased selection:bg-[#F3C9C0] selection:text-[#3B1020]">
+      <ValentineHeader />
 
-      {/* Real Photos Gallery (Custom Polaroid Style for Valentine New Page) */}
-      <div id="gallery">
-        <ValentineMomentsGallerySection />
-      </div>
+      <main>
+        <ValentineHero
+          selectedFormat={selectedFormat}
+          onSelectFormat={setSelectedFormat}
+          onWatchCasesClick={scrollToVideoCases}
+        />
+        <ValentineVideoCases onModalStateChange={setIsVideoModalOpen} />
+        <ValentineRecipients
+          selectedFormat={selectedFormat}
+          onSelectFormat={setSelectedFormat}
+        />
+        <ValentineFormats />
+        <ValentineProcessAndDelivery />
+        <ValentineReviewsAndTrust />
+        <ValentineFaqAndCta hideStickyBar={isVideoModalOpen} />
+      </main>
 
-      {/* Screenshots Reviews */}
-      <div id="reviews">
-        <ReviewsSection />
+      {/* Extra bottom padding on mobile so sticky CTA bar does not cover footer copyright */}
+      <div className="pb-20 md:pb-0">
+        <FooterExperiment />
       </div>
-
-      <div id="pricing">
-        <PricingSection />
-      </div>
-      <div id="guarantee">
-        <TrustSection />
-      </div>
-      <div id="for-whom">
-        <WhoIsThisForSection />
-      </div>
-      <div id="faq">
-        <FaqSection />
-      </div>
-      <FinalCTASection />
-      <FooterExperiment />
     </div>
   );
 }

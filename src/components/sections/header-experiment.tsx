@@ -32,6 +32,7 @@ const defaultMenuItems: MenuItem[] = [
 
 const productItems = [
   { name: "День святого Валентина", href: "/valentine" },
+  { name: "Різдво та Новий рік", href: "/new-year" },
 ];
 
 export function HeaderExperiment({ hideNav = false, showMenu = true, ctaLabel, onCtaClick, menuItems, showProductsDropdown = true, logoHref = "/", showLogin = true }: HeaderExperimentProps) {
