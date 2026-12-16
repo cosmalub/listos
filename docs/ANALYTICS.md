@@ -25,7 +25,7 @@
 
 **Значення `source`:**
 - `home-header` / `home-mobile-menu` — шапка та мобільне меню головної сторінки
-- `home-hero` — перший екран головної сторінки
+- `home-hero-sound` / `home-hero-qr` — перший екран головної сторінки (залежно від обраного формату)
 - `home-example-sound-<id>` / `home-example-qr-<id>` — блок прикладів пісень на головній
 - `home-video-sound-<id>` / `home-video-qr-<id>` — кнопка замовлення всередині відеокейсу на головній
 - `homepage-product-sound` / `homepage-product-qr` — картки форматів на головній сторінці
@@ -42,7 +42,7 @@
 - `welcome_tutorial` — туторіал в студії
 - `studio_no_token` — студія без токена
 - `new-year-header` — шапка новорічного лендингу (`/new-year`, `/povody/novyi-rik`)
-- `new-year-hero` — перший екран новорічного лендингу
+- `new-year-hero-sound` / `new-year-hero-qr` — перший екран новорічного лендингу (залежно від обраного формату)
 - `new-year-video-sound-<id>` / `new-year-video-qr-<id>` — кнопка замовлення всередині відео-кейсу
 - `new-year-recipient-sound-<id>` / `new-year-recipient-qr-<id>` — блок вибору отримувача
 - `new-year-format-sound` / `new-year-format-qr` — картки форматів на новорічному лендингу
