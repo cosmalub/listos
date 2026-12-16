@@ -16,6 +16,7 @@ import Discount from "./pages/Discount";
 
 import ValentineNew from "./pages/ValentineNew";
 import NewYearLanding from "./pages/NewYearLanding";
+import March8Landing from "./pages/March8Landing";
 import HowItWorks from "./pages/HowItWorks";
 import Pricing from "./pages/Pricing";
 import Cases from "./pages/Cases";
@@ -53,6 +54,7 @@ const App = () => (
               <Route path="/discount" element={<Discount />} />
               <Route path="/valentine" element={<ValentineNew />} />
               <Route path="/new-year" element={<NewYearLanding />} />
+              <Route path="/march-8" element={<March8Landing />} />
               <Route path="/how-it-works" element={<HowItWorks />} />
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/cases" element={<Cases />} />

@@ -57,14 +57,23 @@
 - `valentine-delivery-banner` — блок термінів доставки до 14 лютого
 - `valentine-final-sound` / `valentine-final-qr` — фінальний CTA сторінки 14 лютого
 - `valentine-sticky-bar` — фіксована мобільна кнопка замовлення на сторінці 14 лютого
+- `march8-header` / `march8-mobile-menu` — шапка та мобільне меню сторінки 8 березня (`/march-8`, `/povody/8-bereznya`)
+- `march8-hero-sound` / `march8-hero-qr` — перший екран сторінки 8 березня (залежно від обраного формату)
+- `march8-video-sound-<id>` / `march8-video-qr-<id>` — кнопка замовлення всередині відеокейсу на сторінці 8 березня
+- `march8-recipient-sound-<id>` / `march8-recipient-qr-<id>` — блок вибору отримувача на сторінці 8 березня
+- `march8-format-sound` / `march8-format-qr` — картки форматів на сторінці 8 березня
+- `march8-delivery-banner` — блок термінів доставки до 8 березня
+- `march8-final-sound` / `march8-final-qr` — фінальний CTA сторінки 8 березня
+- `march8-sticky-bar` — фіксована мобільна кнопка замовлення на сторінці 8 березня
 
-### Новорічний лендинг (`/new-year`, `/povody/novyi-rik`) та 14 лютого (`/valentine`, `/povody/den-svyatoho-valentyna`)
+### Тематичні лендинги (`/new-year`, `/valentine`, `/march-8`)
 
 | Подія | Опис | Параметри |
 |-------|------|-----------|
 | `occasion_view` | Перегляд тематичної сторінки | `slug`, `variant` |
 | `new_year_video_case_opened` | Відкриття вертикального відео-кейсу у плеєрі (`/new-year`) | `case_id`, `category`, `format` |
 | `valentine_video_case_opened` | Відкриття вертикального відео-кейсу у плеєрі (`/valentine`) | `case_id`, `category`, `format` |
+| `march8_video_case_opened` | Відкриття вертикального відео-кейсу у плеєрі (`/march-8`) | `case_id`, `category`, `format` |
 
 ### Студія (воронка створення)
 

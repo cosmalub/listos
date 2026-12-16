@@ -23,7 +23,9 @@ export function HomeOccasionsStrip() {
                 ? "/new-year"
                 : occasion.slug === "den-svyatoho-valentyna"
                   ? "/valentine"
-                  : `/povody/${occasion.slug}`;
+                  : occasion.slug === "8-bereznya"
+                    ? "/march-8"
+                    : `/povody/${occasion.slug}`;
             return (
               <Link
                 key={occasion.slug}
