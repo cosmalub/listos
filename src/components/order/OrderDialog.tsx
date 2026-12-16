@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Shield, Phone, MessageCircle, Loader2, ChevronDown, QrCode, Volume2 } from "lucide-react";
+import { Shield, Phone, MessageCircle, Loader2, ChevronDown, QrCode, Volume2, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -152,46 +152,123 @@ export function OrderDialog() {
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && closeOrderDialog()}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto bg-white border border-gray-100 rounded-2xl">
-        <DialogHeader>
-          <DialogTitle className="text-2xl font-bold text-gray-900">
+      <DialogContent className="w-[calc(100%-1.5rem)] max-w-xl max-h-[90dvh] overflow-y-auto bg-white border border-gray-100 rounded-2xl p-4 sm:p-6">
+        <DialogHeader className="text-left">
+          <DialogTitle className="text-xl sm:text-2xl font-bold text-gray-900 pr-6">
             Оформлення замовлення
           </DialogTitle>
-          <DialogDescription className="text-gray-600">
+          <DialogDescription className="text-sm text-gray-600">
             Заповни форму — після оплати одразу відкриємо доступ до студії
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
           {/* Формат листівки */}
           <div className="space-y-2">
-            <Label className="text-gray-700">Формат листівки *</Label>
-            <div className="grid grid-cols-2 gap-2 p-1 bg-[#6A5ACD]/5 rounded-lg border border-[#6A5ACD]/20">
+            <Label className="text-gray-700 font-medium">Обери формат листівки *</Label>
+            <div
+              role="radiogroup"
+              aria-label="Формат листівки"
+              className="grid grid-cols-2 gap-2.5"
+            >
               <button
                 type="button"
+                role="radio"
+                aria-checked={formData.cardFormat === "qr"}
                 onClick={() => handleInputChange("cardFormat", "qr")}
-                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-md transition-all ${
+                className={`relative flex flex-col items-start rounded-xl border-2 p-3 text-left transition-all active:scale-[0.98] ${
                   formData.cardFormat === "qr"
-                    ? "bg-[#6A5ACD] text-white shadow-sm"
-                    : "text-gray-600 hover:bg-[#6A5ACD]/10"
+                    ? "border-[#6A5ACD] bg-[#6A5ACD]/[0.07] shadow-sm"
+                    : "border-gray-200 bg-white hover:border-[#6A5ACD]/40"
                 }`}
               >
-                <QrCode className="h-4 w-4 shrink-0" />
-                <span className="text-xs sm:text-sm font-medium">QR · 249 грн</span>
+                <div className="mb-2 flex w-full items-center justify-between gap-1.5">
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                      formData.cardFormat === "qr"
+                        ? "bg-[#6A5ACD] text-white"
+                        : "bg-gray-100 text-gray-600"
+                    }`}
+                  >
+                    <QrCode className="h-4 w-4" />
+                  </span>
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                      formData.cardFormat === "qr"
+                        ? "border-[#6A5ACD] bg-[#6A5ACD] text-white"
+                        : "border-gray-300 bg-white"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {formData.cardFormat === "qr" && <Check className="h-3 w-3 stroke-[3]" />}
+                  </span>
+                </div>
+
+                <span className="text-[13px] sm:text-sm font-bold leading-tight text-gray-900">
+                  Паперова з QR
+                </span>
+                <span className="mt-0.5 text-base sm:text-lg font-extrabold leading-tight text-[#6A5ACD]">
+                  249 грн
+                </span>
+                <span className="mt-1.5 text-[11px] sm:text-xs leading-snug text-gray-600">
+                  Картка A6 · пісня з телефона
+                </span>
               </button>
+
               <button
                 type="button"
+                role="radio"
+                aria-checked={formData.cardFormat === "sound"}
                 onClick={() => handleInputChange("cardFormat", "sound")}
-                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-md transition-all ${
+                className={`relative flex flex-col items-start rounded-xl border-2 p-3 text-left transition-all active:scale-[0.98] ${
                   formData.cardFormat === "sound"
-                    ? "bg-[#6A5ACD] text-white shadow-sm"
-                    : "text-gray-600 hover:bg-[#6A5ACD]/10"
+                    ? "border-[#6A5ACD] bg-[#6A5ACD]/[0.07] shadow-sm"
+                    : "border-gray-200 bg-white hover:border-[#6A5ACD]/40"
                 }`}
               >
-                <Volume2 className="h-4 w-4 shrink-0" />
-                <span className="text-xs sm:text-sm font-medium">Звукова · 899 грн</span>
+                <div className="mb-2 flex w-full items-center justify-between gap-1">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                        formData.cardFormat === "sound"
+                          ? "bg-[#6A5ACD] text-white"
+                          : "bg-gray-100 text-gray-600"
+                      }`}
+                    >
+                      <Volume2 className="h-4 w-4" />
+                    </span>
+                    <span className="rounded-full bg-[#FF85A2]/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#C2255C]">
+                      Хіт
+                    </span>
+                  </div>
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                      formData.cardFormat === "sound"
+                        ? "border-[#6A5ACD] bg-[#6A5ACD] text-white"
+                        : "border-gray-300 bg-white"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {formData.cardFormat === "sound" && <Check className="h-3 w-3 stroke-[3]" />}
+                  </span>
+                </div>
+
+                <span className="text-[13px] sm:text-sm font-bold leading-tight text-gray-900">
+                  Звукова книжка
+                </span>
+                <span className="mt-0.5 text-base sm:text-lg font-extrabold leading-tight text-[#6A5ACD]">
+                  899 грн
+                </span>
+                <span className="mt-1.5 text-[11px] sm:text-xs leading-snug text-gray-600">
+                  Кнопка Play · без телефона
+                </span>
               </button>
             </div>
+            <p className="text-[11px] sm:text-xs text-gray-500">
+              {formData.cardFormat === "sound"
+                ? "Складана паперова книжка з динаміком усередині · доставка Новою поштою"
+                : "Фізична паперова листівка A6 з QR-кодом · доставка Новою поштою"}
+            </p>
           </div>
 
           {/* Ім'я */}
