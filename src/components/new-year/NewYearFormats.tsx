@@ -49,7 +49,7 @@ export function NewYearFormats() {
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-[#56635D] sm:text-base">
             В обох форматах — твоя персональна пісня, обкладинка з фото чи ілюстрацією, друк і
-            доставка. Різниця лише в способі відтворення.
+            доставка. Обирай: складана звукова книжка з WOW-кнопкою чи легка класика з QR-кодом.
           </p>
         </div>
 
@@ -123,7 +123,7 @@ export function NewYearFormats() {
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#133128] text-[#E8D2A6]">
                     <Check className="h-3 w-3" />
                   </span>
-                  <span>Складана преміум-книжка з твоїм фото та побажанням</span>
+                  <span>Складана листівка-книжка з твоїм фото та привітанням усередині</span>
                 </li>
                 <li className="flex items-center gap-2.5 text-sm font-medium text-[#1B2420]">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#133128] text-[#E8D2A6]">
@@ -200,7 +200,7 @@ export function NewYearFormats() {
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#133128]/15 text-[#133128]">
                     <Check className="h-3 w-3" />
                   </span>
-                  <span>Друк на щільному преміум-картоні формату A6</span>
+                  <span>Друк на щільному преміальному картоні формату A6</span>
                 </li>
                 <li className="flex items-center gap-2.5 text-sm font-medium text-[#1B2420]">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#133128]/15 text-[#133128]">
@@ -251,7 +251,7 @@ export function NewYearFormats() {
           <p className="text-xs leading-relaxed text-[#1B2420] sm:text-sm">
             <strong className="font-bold text-[#133128]">Часто беруть одразу дві:</strong> звукову
             листівку (899 грн) для найближчої людини під ялинку — і класичну QR-листівку (249 грн)
-            для друзів чи батьків. Після першого замовлення отримаєш приємний промокод на наступну!
+            для друзів чи колег. Після першого замовлення отримаєш приємний промокод на наступну!
           </p>
         </div>
       </div>

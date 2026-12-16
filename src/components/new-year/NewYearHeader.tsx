@@ -4,7 +4,7 @@ import logoListosik from "@/assets/logo-listosik.png";
 import { useOrderDialog } from "@/components/order/OrderDialogContext";
 
 const NAV_LINKS = [
-  { label: "Відео-кейси", href: "#video-cases" },
+  { label: "Відеокейси", href: "#video-cases" },
   { label: "Для кого", href: "#for-whom" },
   { label: "Формати", href: "#formats" },
   { label: "Як це працює", href: "#how-it-works" },
