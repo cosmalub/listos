@@ -10,8 +10,11 @@ import { HomeProcessAndReviews } from "@/components/home/HomeProcessAndReviews";
 import { HomeFaqAndCta } from "@/components/home/HomeFaqAndCta";
 import "@/components/home/home.css";
 
+export type HomeProductFormat = "sound" | "qr";
+
 const Index = () => {
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
+  const [selectedFormat, setSelectedFormat] = useState<HomeProductFormat>("sound");
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -29,8 +32,15 @@ const Index = () => {
       <HomeHeader />
 
       <main>
-        <HomeHero onListenExamplesClick={scrollToExamples} />
-        <HomeExamples />
+        <HomeHero
+          selectedFormat={selectedFormat}
+          onSelectFormat={setSelectedFormat}
+          onListenExamplesClick={scrollToExamples}
+        />
+        <HomeExamples
+          selectedFormat={selectedFormat}
+          onSelectFormat={setSelectedFormat}
+        />
         <HomeVideoCases onModalStateChange={setIsVideoModalOpen} />
         <HomeFormats />
         <HomeOccasionsStrip />

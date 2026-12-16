@@ -10,6 +10,7 @@ export interface HomeSongExample {
   songTitle: string;
   audioSrc: string;
   frontImage: string;
+  backImage: string;
   recommendedFormat: "sound" | "qr";
   recommendedNote: string;
   ctaLabel: string;
@@ -34,6 +35,7 @@ export const HOME_SONG_EXAMPLES: HomeSongExample[] = [
     songTitle: "З днем народження, мамо",
     audioSrc: "/audio/stepan-birthday.mp3",
     frontImage: "/examples/stepan-front.png",
+    backImage: "/examples/stepan-back.png",
     recommendedFormat: "sound",
     recommendedNote:
       "Для мами й батьків найзручніша Звукова книжка (899 грн) — грає від одного натискання кнопки на папері, без телефону.",
@@ -57,6 +59,7 @@ export const HOME_SONG_EXAMPLES: HomeSongExample[] = [
     songTitle: "Моя Настя",
     audioSrc: "/audio/nastya-love.mp3",
     frontImage: "/examples/nastya-front.png",
+    backImage: "/examples/nastya-back.png",
     recommendedFormat: "sound",
     recommendedNote:
       "Ідеально як головний сюрприз (Звукова · 899 грн) або як ніжне доповнення до квітів (Паперова з QR · 249 грн).",
@@ -80,6 +83,7 @@ export const HOME_SONG_EXAMPLES: HomeSongExample[] = [
     songTitle: "Для тебе, бабусю",
     audioSrc: "/audio/grandma-thanks.mp3",
     frontImage: "/examples/grandma-front.png",
+    backImage: "/examples/grandma-back.png",
     recommendedFormat: "sound",
     recommendedNote:
       "Для бабусі й дідуся радимо Звукову книжку (899 грн) — відкрив, натиснув кнопку Play і слухаєш без смартфона.",
@@ -103,6 +107,7 @@ export const HOME_SONG_EXAMPLES: HomeSongExample[] = [
     songTitle: "Вибач мені, Маріє",
     audioSrc: "/audio/maria-apology.mp3",
     frontImage: "/examples/maria-front.png",
+    backImage: "/examples/maria-back.png",
     recommendedFormat: "qr",
     recommendedNote:
       "Паперова листівка з QR-кодом (249 грн) — делікатний формат, який відкриває анімовану сторінку з текстом і піснею.",
@@ -126,6 +131,7 @@ export const HOME_SONG_EXAMPLES: HomeSongExample[] = [
     songTitle: "Дякую за науку і підтримку",
     audioSrc: "/audio/teacher-birthday.mp3",
     frontImage: "/examples/teacher-front.png",
+    backImage: "/examples/teacher-back.png",
     recommendedFormat: "qr",
     recommendedNote:
       "Класична QR-листівка (249 грн) чудово підходить для подяки вчителю, другу чи колезі.",
