@@ -14,22 +14,25 @@ import {
 import { getOccasionBySlug } from "@/data/occasionData";
 import { posthog } from "@/providers/PostHogProvider";
 import NewYearLanding from "./NewYearLanding";
+import ValentineNew from "./ValentineNew";
 import NotFound from "./NotFound";
 
 const OccasionLandingPage = () => {
     const { slug } = useParams<{ slug: string }>();
     const isNewYear = slug === "novyi-rik";
+    const isValentine = slug === "den-svyatoho-valentyna";
+    const isCustomLanding = isNewYear || isValentine;
     const occasion = getOccasionBySlug(slug);
 
     // Перехід із каталогу на головній має починатись з початку сторінки.
     useEffect(() => {
-        if (isNewYear) return;
+        if (isCustomLanding) return;
         window.scrollTo(0, 0);
-    }, [slug, isNewYear]);
+    }, [slug, isCustomLanding]);
 
     // SEO: title і description беруться з конфігурації приводу.
     useEffect(() => {
-        if (isNewYear || !occasion) return;
+        if (isCustomLanding || !occasion) return;
 
         const previousTitle = document.title;
         document.title = occasion.seoTitle;
@@ -44,15 +47,19 @@ const OccasionLandingPage = () => {
                 descriptionTag?.setAttribute("content", previousDescription);
             }
         };
-    }, [occasion, isNewYear]);
+    }, [occasion, isCustomLanding]);
 
     useEffect(() => {
-        if (isNewYear || !occasion) return;
+        if (isCustomLanding || !occasion) return;
         posthog.capture('occasion_view', { slug: occasion.slug });
-    }, [occasion, isNewYear]);
+    }, [occasion, isCustomLanding]);
 
     if (isNewYear) {
         return <NewYearLanding />;
+    }
+
+    if (isValentine) {
+        return <ValentineNew />;
     }
 
     if (!occasion) {

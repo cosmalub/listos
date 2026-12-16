@@ -49,13 +49,22 @@
 - `new-year-delivery-banner` — блок термінів доставки до свят
 - `new-year-final-sound` / `new-year-final-qr` — фінальний CTA новорічного лендингу
 - `new-year-sticky-bar` — фіксована мобільна кнопка замовлення
+- `valentine-header` / `valentine-mobile-menu` — шапка та мобільне меню сторінки 14 лютого (`/valentine`, `/povody/den-svyatoho-valentyna`)
+- `valentine-hero-sound` / `valentine-hero-qr` — перший екран сторінки 14 лютого (залежно від обраного формату)
+- `valentine-video-sound-<id>` / `valentine-video-qr-<id>` — кнопка замовлення всередині відеокейсу на сторінці 14 лютого
+- `valentine-recipient-sound-<id>` / `valentine-recipient-qr-<id>` — блок вибору історії на сторінці 14 лютого
+- `valentine-format-sound` / `valentine-format-qr` — картки форматів на сторінці 14 лютого
+- `valentine-delivery-banner` — блок термінів доставки до 14 лютого
+- `valentine-final-sound` / `valentine-final-qr` — фінальний CTA сторінки 14 лютого
+- `valentine-sticky-bar` — фіксована мобільна кнопка замовлення на сторінці 14 лютого
 
-### Новорічний лендинг (`/new-year`, `/povody/novyi-rik`)
+### Новорічний лендинг (`/new-year`, `/povody/novyi-rik`) та 14 лютого (`/valentine`, `/povody/den-svyatoho-valentyna`)
 
 | Подія | Опис | Параметри |
 |-------|------|-----------|
 | `occasion_view` | Перегляд тематичної сторінки | `slug`, `variant` |
-| `new_year_video_case_opened` | Відкриття вертикального відео-кейсу у плеєрі | `case_id`, `category`, `format` |
+| `new_year_video_case_opened` | Відкриття вертикального відео-кейсу у плеєрі (`/new-year`) | `case_id`, `category`, `format` |
+| `valentine_video_case_opened` | Відкриття вертикального відео-кейсу у плеєрі (`/valentine`) | `case_id`, `category`, `format` |
 
 ### Студія (воронка створення)
 

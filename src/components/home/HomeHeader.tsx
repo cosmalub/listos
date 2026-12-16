@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Menu, Sparkles } from "lucide-react";
+import { ArrowRight, Heart, Menu, Sparkles } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import logoListosik from "@/assets/logo-listosik.png";
 import { useOrderDialog } from "@/components/order/OrderDialogContext";
@@ -38,20 +38,27 @@ export function HomeHeader() {
           <img src={logoListosik} alt="Листосик" className="h-7 w-auto sm:h-8" />
         </Link>
 
-        <nav className="hidden items-center gap-6 lg:flex" aria-label="Навігація сторінки">
+        <nav className="hidden items-center gap-5 lg:flex" aria-label="Навігація сторінки">
           {NAV_LINKS.map((item) => (
             <a
               key={item.href}
               href={item.href}
               onClick={(e) => handleAnchorClick(e, item.href)}
-              className="text-sm font-semibold text-[#1F1829]/75 transition-colors hover:text-[#241734]"
+              className="whitespace-nowrap text-sm font-semibold text-[#1F1829]/75 transition-colors hover:text-[#241734]"
             >
               {item.label}
             </a>
           ))}
           <Link
+            to="/valentine"
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#C8284B]/10 px-3 py-1 text-xs font-bold text-[#3B1020] transition-colors hover:bg-[#C8284B]/18"
+          >
+            <Heart className="h-3 w-3 fill-[#C8284B] text-[#C8284B]" />
+            <span>14 лютого</span>
+          </Link>
+          <Link
             to="/new-year"
-            className="inline-flex items-center gap-1 rounded-full bg-[#241734]/8 px-3 py-1 text-xs font-bold text-[#241734] transition-colors hover:bg-[#241734]/15"
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#241734]/8 px-3 py-1 text-xs font-bold text-[#241734] transition-colors hover:bg-[#241734]/15"
           >
             <Sparkles className="h-3 w-3 text-[#C93B6B]" />
             <span>Новий рік</span>
@@ -107,9 +114,21 @@ export function HomeHeader() {
                 <div className="my-3 h-px bg-[#241734]/10" />
 
                 <Link
+                  to="/valentine"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center justify-between rounded-xl bg-[#3B1020] px-3.5 py-3 text-sm font-bold text-[#FDF8F6]"
+                >
+                  <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                    <Heart className="h-4 w-4 shrink-0 fill-[#F3C9C0] text-[#F3C9C0]" />
+                    <span>День Валентина · 14.02</span>
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-[#F3C9C0]" />
+                </Link>
+
+                <Link
                   to="/new-year"
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center justify-between rounded-xl bg-[#241734] px-3.5 py-3 text-sm font-bold text-[#FAF7F4]"
+                  className="mt-1.5 flex items-center justify-between rounded-xl bg-[#241734] px-3.5 py-3 text-sm font-bold text-[#FAF7F4]"
                 >
                   <span className="inline-flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-[#F2C9B6]" />

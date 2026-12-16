@@ -19,7 +19,11 @@ export function HomeOccasionsStrip() {
         <div className="home-no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-3 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-5">
           {occasions.map((occasion) => {
             const href =
-              occasion.slug === "novyi-rik" ? "/new-year" : `/povody/${occasion.slug}`;
+              occasion.slug === "novyi-rik"
+                ? "/new-year"
+                : occasion.slug === "den-svyatoho-valentyna"
+                  ? "/valentine"
+                  : `/povody/${occasion.slug}`;
             return (
               <Link
                 key={occasion.slug}
