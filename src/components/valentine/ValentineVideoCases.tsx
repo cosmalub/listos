@@ -3,6 +3,7 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  FastForward,
   Pause,
   Play,
   QrCode,
@@ -17,6 +18,7 @@ import {
   type ValentineVideoCategory,
 } from "@/data/valentineData";
 import { useOrderDialog } from "@/components/order/OrderDialogContext";
+import { useReelsHoldSpeed } from "@/hooks/use-reels-hold-speed";
 import { posthog } from "@/providers/PostHogProvider";
 
 interface ValentineVideoCasesProps {
@@ -235,21 +237,6 @@ function ValentineReelsModal({
     };
   }, [currentIndex, items.length, onChangeIndex, onClose]);
 
-  useEffect(() => {
-    const el = videoRef.current;
-    if (!el) return;
-    setProgress(0);
-    setIsPaused(false);
-    el.currentTime = 0;
-    el.muted = isMutedRef.current;
-    el.play().catch(() => {
-      el.muted = true;
-      isMutedRef.current = true;
-      setIsMuted(true);
-      el.play().catch(() => setIsPaused(true));
-    });
-  }, [item.id]);
-
   const togglePlayPause = () => {
     const el = videoRef.current;
     if (!el) return;
@@ -260,6 +247,29 @@ function ValentineReelsModal({
       setIsPaused(true);
     }
   };
+
+  const { isFastForwarding, resetSpeed, holdHandlers } = useReelsHoldSpeed({
+    videoRef,
+    onTap: togglePlayPause,
+    onAutoResume: () => setIsPaused(false),
+  });
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    resetSpeed();
+    setProgress(0);
+    setIsPaused(false);
+    el.currentTime = 0;
+    el.playbackRate = 1;
+    el.muted = isMutedRef.current;
+    el.play().catch(() => {
+      el.muted = true;
+      isMutedRef.current = true;
+      setIsMuted(true);
+      el.play().catch(() => setIsPaused(true));
+    });
+  }, [item.id, resetSpeed]);
 
   const toggleMute = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -348,7 +358,11 @@ function ValentineReelsModal({
           </div>
         </div>
 
-        <div className="relative flex-1 cursor-pointer bg-black" onClick={togglePlayPause}>
+        <div
+          className="relative flex-1 cursor-pointer select-none bg-black"
+          style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", touchAction: "none" }}
+          {...holdHandlers}
+        >
           <video
             ref={videoRef}
             key={item.id}
@@ -363,10 +377,20 @@ function ValentineReelsModal({
               }
             }}
             onEnded={goNext}
-            className="h-full w-full object-cover"
+            className="pointer-events-none h-full w-full object-cover"
           />
 
-          {isPaused && (
+          {isFastForwarding && (
+            <div
+              data-testid="reels-speed-indicator"
+              className="pointer-events-none absolute left-1/2 top-[4.75rem] z-20 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/65 px-3.5 py-1.5 text-xs font-extrabold tracking-wide text-white shadow-lg backdrop-blur-md"
+            >
+              <FastForward className="h-3.5 w-3.5 fill-white" />
+              <span>2×</span>
+            </div>
+          )}
+
+          {isPaused && !isFastForwarding && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25">
               <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md">
                 <Play className="ml-1 h-7 w-7 fill-white" />
