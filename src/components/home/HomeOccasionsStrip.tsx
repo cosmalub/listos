@@ -1,29 +1,18 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { occasions } from "@/data/occasionData";
 
 export function HomeOccasionsStrip() {
   return (
     <section id="occasions" className="scroll-mt-14 bg-[#FAF7F4] py-12 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mb-6 flex flex-col gap-3 sm:mb-9 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl">
-            <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[#C93B6B]">
-              На будь-яку важливу мить
-            </p>
-            <h2 className="home-display text-3xl font-bold leading-[1.08] text-[#241734] sm:text-5xl">
-              Приводи, коли слів стає замало
-            </h2>
-          </div>
-
-          <Link
-            to="/new-year"
-            className="inline-flex w-fit items-center gap-2 rounded-full bg-[#133128] px-4 py-2 text-xs font-bold text-[#E8D2A6] shadow-sm transition-transform hover:-translate-y-0.5 sm:text-sm"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Спецсторінка: Різдво та Новий рік</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+        <div className="mb-6 max-w-2xl sm:mb-9">
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[#C93B6B]">
+            На будь-яку важливу мить
+          </p>
+          <h2 className="home-display text-3xl font-bold leading-[1.08] text-[#241734] sm:text-5xl">
+            Приводи, коли слів стає замало
+          </h2>
         </div>
 
         {/* Compact horizontal snap carousel on mobile; 4-col grid on desktop */}
