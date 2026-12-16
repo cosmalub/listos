@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Heart, Menu, Sparkles } from "lucide-react";
+import { ArrowRight, Flower2, Heart, Menu, Sparkles } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import logoListosik from "@/assets/logo-listosik.png";
 import { useOrderDialog } from "@/components/order/OrderDialogContext";
@@ -105,6 +105,18 @@ export function ValentineHeader() {
                 >
                   <span>На головну</span>
                   <ArrowRight className="h-4 w-4 text-[#C8284B]" />
+                </Link>
+
+                <Link
+                  to="/march-8"
+                  onClick={() => setMenuOpen(false)}
+                  className="mt-1.5 flex items-center justify-between rounded-xl bg-[#1D3A34] px-3.5 py-2.5 text-sm font-bold text-[#FCF9F5]"
+                >
+                  <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                    <Flower2 className="h-4 w-4 shrink-0 text-[#F6DFB8]" />
+                    <span>8 березня · Весна</span>
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[#F6DFB8]" />
                 </Link>
 
                 <Link

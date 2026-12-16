@@ -15,13 +15,15 @@ import { getOccasionBySlug } from "@/data/occasionData";
 import { posthog } from "@/providers/PostHogProvider";
 import NewYearLanding from "./NewYearLanding";
 import ValentineNew from "./ValentineNew";
+import March8Landing from "./March8Landing";
 import NotFound from "./NotFound";
 
 const OccasionLandingPage = () => {
     const { slug } = useParams<{ slug: string }>();
     const isNewYear = slug === "novyi-rik";
     const isValentine = slug === "den-svyatoho-valentyna";
-    const isCustomLanding = isNewYear || isValentine;
+    const isMarch8 = slug === "8-bereznya";
+    const isCustomLanding = isNewYear || isValentine || isMarch8;
     const occasion = getOccasionBySlug(slug);
 
     // Перехід із каталогу на головній має починатись з початку сторінки.
@@ -60,6 +62,10 @@ const OccasionLandingPage = () => {
 
     if (isValentine) {
         return <ValentineNew />;
+    }
+
+    if (isMarch8) {
+        return <March8Landing />;
     }
 
     if (!occasion) {

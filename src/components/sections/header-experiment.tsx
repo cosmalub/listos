@@ -31,6 +31,7 @@ const defaultMenuItems: MenuItem[] = [
 ];
 
 const productItems = [
+  { name: "8 березня", href: "/march-8" },
   { name: "День святого Валентина", href: "/valentine" },
   { name: "Різдво та Новий рік", href: "/new-year" },
 ];
